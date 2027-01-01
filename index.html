@@ -54,7 +54,7 @@ td:last-child{text-align:right}
 .wrap{padding-bottom:110px}
 #app button.kind{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border-radius:18px;padding:12px 14px;margin-top:10px;box-shadow:none;border:3px solid #d9dbf0;background:#fff;color:#2d3282}
 #app button.kind.on{border-color:#2d3282;background:#fff3c4}
-.kind .kindart{font-size:28px;flex:none}.kind .kindtext{flex:1;min-width:0}.kind b{display:block;font-size:17px}.kind b+span{display:block;font-weight:400;font-size:13px;line-height:1.35}
+.kind .kindart{flex:none;display:flex}.kind .kindart .coin{width:46px;height:46px}.kind .kindtext{flex:1;min-width:0}.kind b{display:block;font-size:17px}.kind b+span{display:block;font-weight:400;font-size:13px;line-height:1.35}
 .kind .perk{display:block;padding-left:12px;text-indent:-12px}
 #app button.invitego{width:100%;margin-top:14px}
 .invitenote{font-size:12px;text-align:center;margin:8px 0 0}
@@ -300,6 +300,14 @@ nav.bottom button.on span{animation:ripple 1.6s ease-in-out 2}
 .task .name{font-weight:800;font-size:1.05rem;line-height:1.25}
 .task .reward{display:inline-flex;align-items:center;gap:1px;background:#fff3fa;border:2px solid #ffa6dc;border-radius:20px;padding:1px 8px 1px 3px;font-size:.8rem;font-weight:800;margin-right:8px}
 .task .reward .coin{width:20px;height:20px}
+#app .task button.reward.boosted{min-height:0;box-shadow:0 0 8px 1px #ffc53d;border:2px solid #f55fb0;color:#2d3282;font:inherit;font-size:.8rem;font-weight:800;line-height:1.45;padding:1px 7px 1px 3px;cursor:pointer;background:linear-gradient(110deg,#fff3fa 35%,#ffe58a 50%,#fff3fa 65%) 0 0/250% 100%;animation:boosted 2.4s linear infinite}
+.reward.boosted i{font-style:normal;background:#f0428f;color:#fff;border-radius:20px;padding:0 5px;margin-left:7px;font-size:.6rem;white-space:nowrap}
+@keyframes boosted{from{background-position:100% 0}to{background-position:-66% 0}}
+@media (prefers-reduced-motion:reduce){#app .task button.reward.boosted{animation:none}}
+.multrow{display:flex;align-items:center;gap:10px;border:2px solid #d9dbf0;border-radius:16px;padding:6px 12px;margin:8px 0;text-align:left}
+.multrow .art-s{width:36px;height:36px;flex:none;display:flex;align-items:center;justify-content:center}.multrow .art-s svg{width:36px;height:36px}
+.multrow small{display:block;opacity:.75}.multrow strong{font-size:1.3rem;color:#d6246f}
+.multsum{text-align:center;font-size:1.15rem;margin:12px 0 4px}
 .task .pips{display:inline-flex;flex-wrap:wrap;gap:3px;vertical-align:middle}
 .task .pips i{width:10px;height:10px;border:2px solid #2d3282;background:#fff;transform:rotate(45deg);border-radius:2px;margin:2px}
 .task .pips i.done{background:#f0428f}
@@ -742,6 +750,8 @@ body.booked{overflow:hidden}
 .switcher{display:flex;justify-content:center;gap:6px;margin:0 0 8px;flex-wrap:wrap}
 .switcher button{display:flex;align-items:center;gap:4px;min-height:0;max-width:46%;padding:1px 10px 1px 4px;border-width:2px;font-size:.75rem;line-height:1.4;box-shadow:none}
 .switcher button .coin{width:16px;height:16px;flex:none}
+.switcher button[data-act=lookAs]{font-size:.95rem;padding:4px 16px 4px 6px;gap:6px}.switcher button[data-act=lookAs] .coin{width:28px;height:28px;vertical-align:middle;margin-right:4px}
+.switcher button[data-act=lookAs] span{display:flex;align-items:center}
 .switcher button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .calendar{text-align:center;margin:18px 0}
@@ -966,7 +976,7 @@ function pickPrize(r, list = GEMBALL){
 }
 const TASKS_MAX = 30;
 const partialShards = n => n;   // a particle makes a partial completion pay in full
-const prizeName = x => x.kind === 'repair' ? '1 streak repair token' : x.kind === 'particle' ? plural(x.amount || 1, 'partial particle') : x.kind === 'tokens' ? plural(x.amount, 'token')
+const prizeName = x => x.kind === 'shards' ? plural(x.amount, 'shard') : x.kind === 'gem' ? plural(x.amount, 'gamble gem') : x.kind === 'repair' ? '1 streak repair token' : x.kind === 'particle' ? plural(x.amount || 1, 'partial particle') : x.kind === 'tokens' ? plural(x.amount, 'token')
   : `${x.mult}× shards for ${plural(x.hours,'hour')}`;
 const DAY_MS = 86400000, HOUR_MS = 3600000;
 const MAX_STORED = 999;   // the most anyone can hold of each currency
@@ -1066,7 +1076,7 @@ function configProblem(c){
     for (const x of c.prizes){
       if (!(typeof x.weight === 'number' && x.weight > 0 && x.weight <= 100)) return 'Every prize needs a chance above 0%.';
       if (x.kind === 'boost'){ if (!whole(x.mult, 2, 100) || !whole(x.hours, 1, 72)) return 'Boosts need 2–100× and 1–72 hours.'; }
-      else if (!['tokens','particle','repair'].includes(x.kind) || !whole(x.amount, 1, 100)) return 'Prize amounts must be 1–100.';
+      else if (!['tokens','particle','repair','shards','gem'].includes(x.kind) || !whole(x.amount, 1, 100)) return 'Prize amounts must be 1–100.';
     }
     const total = c.prizes.reduce((sum, x) => sum + x.weight, 0);
     if (Math.abs(total - 100) > .001) return `Gemball chances must add up to 100% (now ${+total.toFixed(3)}%).`;
@@ -1323,6 +1333,8 @@ const GLYPHS = {
   bookSticker: solid('M50 16a34 34 0 1 0 34 34L60 40Z', '#ffe066') + solid('M50 16Q56 46 84 50Z', '#fff') + dot(36, 48, 5, NAVY) + dot(57, 52, 5, NAVY) + `<path d="M33 62Q45 76 61 66" fill="none" stroke="${NAVY}" stroke-width="6" stroke-linecap="round"/>`,
   bookBuddy: solid('M22 44L19 15L41 29H59L81 15L78 44Q85 79 50 83Q15 79 22 44Z', '#c5a3f5') + dot(35, 51, 9, '#fff') + dot(65, 51, 9, '#fff') + `<circle cx="36" cy="52" r="5" fill="${NAVY}"/><circle cx="64" cy="52" r="5" fill="${NAVY}"/><circle cx="38" cy="50" r="1.800" fill="#fff"/><circle cx="66" cy="50" r="1.800" fill="#fff"/>` + solid('M45 67H55L50 73Z', PINK),
   bookRecap: solid('M22 54H36V79H22Z', PINK) + solid('M43 36H57V79H43Z', GOLD) + solid('M64 21H78V79H64Z', '#50c878'),
+  pal: `<path d="M30 25H70L86 44L50 82L14 44Z" fill="#ff7fbc" stroke="${NAVY}" stroke-width="5" stroke-linejoin="round"/><path d="M14 44H86M30 25L40 44L50 82L60 44L70 25M40 44L50 25L60 44" fill="none" stroke="${NAVY}" stroke-width="3" stroke-linejoin="round"/><path d="M27 40L33 31H39L34 40Z" fill="#fff"/><path d="M79 12Q80 19 88 21Q80 23 79 30Q78 23 70 21Q78 19 79 12Z" fill="#fff" stroke="${NAVY}" stroke-width="3" stroke-linejoin="round"/>`,
+  partner: `<g transform="translate(31 57) rotate(-9)"><path d="M-11 -19H11L21 -6V9L9 21H-9L-21 9V-6Z" fill="#ff8fc4" stroke="${NAVY}" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="-7" cy="1" r="3" fill="${NAVY}"/><circle cx="7" cy="1" r="3" fill="${NAVY}"/><path d="M-6 9Q0 14 6 9" fill="none" stroke="${NAVY}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M-12 -11L-7 -15" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/></g><g transform="translate(69 57) rotate(9)"><path d="M-11 -19H11L21 -6V9L9 21H-9L-21 9V-6Z" fill="#c3bfe0" stroke="${NAVY}" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="-7" cy="1" r="3" fill="${NAVY}"/><circle cx="7" cy="1" r="3" fill="${NAVY}"/><path d="M-6 9Q0 14 6 9" fill="none" stroke="${NAVY}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M-12 -11L-7 -15" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M50 31C42 25 38 21 39 16C40 11 47 10 50 15C53 10 60 11 61 16C62 21 58 25 50 31Z" fill="#f55fb0" stroke="${NAVY}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`,
   half: `<text x="50" y="67" text-anchor="middle" font-size="52" font-weight="800" fill="#fff" stroke="${NAVY}" stroke-width="9" paint-order="stroke" font-family="system-ui,sans-serif">½</text>`
 };
 // label is read aloud; leave it empty when the words are already next to the icon
@@ -1808,13 +1820,27 @@ function viewTasks(p){
     return `<div class="item task card ${full?'full':''}">
       <input type="checkbox" data-act="check" data-id="${t.id}" ${full?'checked disabled':''} aria-label="Complete ${esc(t.name)}">
       <div class="grow"><div class="name">${esc(t.name)}</div>
-        <div class="meta"><span class="reward" aria-label="${plural(pay,'shard')}">${shardIcon(p.month)}+${pay}</span>${progress}</div>
+        <div class="meta">${totalMult(p) > 1 ? `<button class="reward boosted" data-act="multInfo" data-id="${t.id}" aria-label="${plural(pay,'shard')}, ${totalMult(p)} times. See why">${shardIcon(p.month)}+${pay}<i>⚡ boosted</i></button>`
+          : `<span class="reward" aria-label="${plural(pay,'shard')}">${shardIcon(p.month)}+${pay}</span>`}${progress}</div>
         ${part ? `<div class="muted">${part}</div>` : ''}</div>
       ${t.timed === false ? '' : `<button class="small watchbtn ${watches(p)[t.id] ? 'ticking' : ''}" data-act="watch" data-id="${t.id}" aria-label="Time ${esc(t.name)}" title="Stopwatch or timer">${icon('timer')}</button>`}
       <button class="small" data-act="editPartial" data-id="${t.id}" aria-label="Set partial completion" title="Set partial completion">${icon('particle')}</button>
       </div>`;}).join('') || `<section class="card"><p class="muted">${all.length ? 'Nothing scheduled today. Your streak is safe.' : `No tasks yet. Add them in ${icon('settings')} Settings.`}</p></section>`}`;
   if (later.length) html += `<section class="card notToday"><h2>Not today</h2>${later.map(t => `<div class="item"><div class="grow">${esc(t.name)}</div><span class="muted">${daysLabel(t)}</span></div>`).join('')}</section>`;
   return html;
+}
+
+// every multiplier that's running, and how they stack up on one task
+function multInfo(id){
+  const p = me(), t = state.tasks.find(x => x.id === id); if (!t) return;
+  const now = Date.now(), fx = holidayFx(now), mage = mageNow(p, now), parts = [];
+  for (const e of fx.mult > 1 ? [fx.on.find(x => x.mult === fx.mult)] : []) parts.push({art: icon('activate'), name: e.name, kind: 'Event', x: fx.mult});
+  if (mage?.mult > 1) parts.push({art: mageArt(mage), name: mage.name, kind: 'Mage', x: mage.mult});
+  if (within(p.active, now)) parts.push({art: icon('activate'), name: 'Shard boost', kind: `Multiplier · ${clock(p.active.until - now)} left`, x: p.active.mult});
+  const pay = earns(p, t.shards, now);
+  ask(`<h2>Active multipliers</h2>${parts.map(m => `<div class="multrow"><span class="art-s">${m.art}</span><span class="grow"><b>${esc(m.name)}</b><small>${esc(m.kind)}</small></span><strong>${m.x}×</strong></div>`).join('') || '<p>No multipliers are running now.</p>'}
+    <p class="multsum">${[`${t.shards}`, ...parts.map(m => `${m.x}`)].join(' × ')} = <b>${plural(pay,'shard')}</b></p>
+    <p class="muted">${esc(t.name)} is worth ${plural(t.shards,'shard')}. Multipliers multiply each other.${fx.on.filter(e => e.mult > 1).length > 1 ? ' Overlapping events don\'t stack: you get the best one.' : ''}</p>`, [['Close', null, true]]);
 }
 
 // ----- A gem cracks and its shards fly to the counter -----
@@ -2067,10 +2093,11 @@ function gemball(){
   const prize = pickPrize(Math.random(), todaysPrizes());
   const before = clone(state);
   // saved before the animation, so closing the page can't lose or reroll it
-  const held = p => prize.kind === 'particle' ? p.particles || 0 : prize.kind === 'tokens' ? tokenCount(p) : 0;
+  const held = p => prize.kind === 'particle' ? p.particles || 0 : prize.kind === 'tokens' ? tokenCount(p) : prize.kind === 'shards' ? p.shards : prize.kind === 'gem' ? p.gambleGems : 0;
   const had = held(me());
   if (!mutate('gemball', {prize})) return;
-  const full = (prize.kind === 'particle' || prize.kind === 'tokens') && held(me()) - had < prize.amount;
+  const spent = prize.kind === 'gem' ? 1 : 0;   // the gem that went into the machine
+  const full = ['particle','tokens','shards','gem'].includes(prize.kind) && held(me()) - had + spent < prize.amount;
   spinning = true; message = ''; dropped = null;
   const after = state;
   state = before; me().gambleGems--; render(); state = after;   // keep the surprise
@@ -4829,7 +4856,7 @@ function viewMe(p){
     ${top === 'auto' && !c.top ? '<p class="muted">Your message appears once you complete a task this week.</p>' : ''}`;
   const mine = state.people[0] === p ? state : {...state, people: [p]};
   return `<div class="profilehead"><div class="profiletitle"><h2 class="tasks-title">Your profile</h2><button class="pencil ${edit ? 'on' : seenShelves(p).includes('profile') ? '' : 'new'}" data-act="editProfile" aria-pressed="${edit}" aria-label="${edit ? 'Finish editing' : 'Edit profile'}">${PENCIL}</button></div></div>
-    <p class="center">${edit ? `Tap ✕ to hide something from ${lookAs}s. Tap the pencil when done.` : 'This is what your friends see'}</p>${seg('lookAs', [['pal','as a pal'], ['partner','as a partner']], lookAs)}
+    <p class="center">${edit ? `Tap ✕ to hide something from ${lookAs}s. Tap the pencil when done.` : 'This is what your friends see'}</p>${seg('lookAs', [['pal', `${icon('pal')} Pal`], ['partner', `${icon('partner')} Partner`]], lookAs)}
     ${profileCard(c, myId(), {button: picker, edit, mine: true, items: edit ? myRewards(state, p.id) : lookAs === 'pal' ? palShop(mine) || [] : !sharesWith(p, 'partner', 'shop') ? [] : myRewards(state, p.id).filter(r => !r.hide?.partner)})}
     ${lookAs === 'partner' ? partnerExtras(shareView(mine, 0, edit), edit) : ''}`;
 }
@@ -4864,11 +4891,11 @@ function viewPeople(p){
         ${open ? `<div class="approver">${tick('partial', 'Partial completions', conf.partial, onlyOne)}${onlyOne ? '<p class="muted">At least one partner has to approve partials.</p>' : ''}${changes}${tasks.map(t => tick(t.id, esc(t.name), conf.tasks.includes(t.id))).join('')}</div>` : ''}`}`;
   };
   const of = kind => cloud.friends.filter(f => f.kind === kind);
-  return `<section class="card"><h2>Partners (${of('partner').length} of 5)</h2>${of('partner').map(row).join('') || '<p class="muted">Partners can approve your tasks.</p>'}</section>
-    <section class="card"><h2>Pals</h2>${of('pal').map(row).join('') || '<p class="muted">Pals see your profile page and swap stickers.</p>'}<p class="muted">${cloud.friends.length} of 20 friends</p></section>
+  return `<section class="card"><h2>${icon('partner')} Partners (${of('partner').length} of 5)</h2>${of('partner').map(row).join('') || '<p class="muted">Partners can approve your tasks.</p>'}</section>
+    <section class="card"><h2>${icon('pal')} Pals</h2>${of('pal').map(row).join('') || '<p class="muted">Pals see your profile page and swap stickers.</p>'}<p class="muted">${cloud.friends.length} of 20 friends</p></section>
     <section class="card"><h2>Add a friend</h2>
-      ${kindTile('pal', '💎', 'Pal', 'Sees your profile page and swaps stickers and gifts with you.')}
-      ${kindTile('partner', '🤝', 'Partner', `Everything a pal does, plus:${['Reviews your partial task completions', 'Sees your tasks and history, if you choose', 'Can also approve new tasks and check-offs, if you choose'].map(x => `<span class="perk">• ${x}</span>`).join('')}`)}
+      ${kindTile('pal', icon('pal'), 'Pal', 'Sees your profile page and swaps stickers and gifts with you.')}
+      ${kindTile('partner', icon('partner'), 'Partner', `Everything a pal does, plus:${['Reviews your partial task completions', 'Sees your tasks and history, if you choose', 'Can also approve new tasks and check-offs, if you choose'].map(x => `<span class="perk">• ${x}</span>`).join('')}`)}
       <button class="primary invitego" data-act="sendInvite">Send invite link</button>
       <p class="muted invitenote">Each link works once, for 24 hours. A new link replaces the last one.</p>
       <p class="muted invitepaste">Got an invite? <button data-act="pasteInvite">Paste it here</button></p>
@@ -5145,6 +5172,8 @@ const ops = {
     p.gambleGems--;
     const x = o.prize;
     if (x.kind === 'particle') p.particles = (p.particles || 0) + (x.amount || 1);
+    if (x.kind === 'shards') p.shards += x.amount;   // exactly what's on the label: multipliers don't apply
+    if (x.kind === 'gem') p.gambleGems += x.amount;
     if (x.kind === 'repair') p.repairs = (p.repairs || 0) + 1;
     if (x.kind === 'tokens') p.tokens[p.month] = (p.tokens[p.month] || 0) + x.amount;
     if (x.kind === 'boost') (p.boosts = p.boosts || []).push({id: o.id, mult: x.mult, hours: x.hours});
@@ -5518,7 +5547,7 @@ function viewDev(){
   devDraft.buddy ||= {...BUDDY_PRICES}; devDraft.news ||= {...NEWS};
   const d = devDraft;
   const prizes = d.prizes.map((x, i) => `<div class="devrow">
-    <label class="devfield">Prize<select data-dev="prizes.${i}.kind">${[['tokens','Tokens'],['boost','Shard boost'],['particle','Partial particles'],['repair','Streak repair']]
+    <label class="devfield">Prize<select data-dev="prizes.${i}.kind">${[['tokens','Tokens'],['shards','Shards'],['gem','Gamble gems'],['boost','Shard boost'],['particle','Partial particles'],['repair','Streak repair']]
       .map(([v, l]) => `<option value="${v}" ${x.kind === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     ${x.kind === 'boost' ? devField(`prizes.${i}.mult`, 'Times (×)', x.mult) + devField(`prizes.${i}.hours`, 'Hours', x.hours) : devField(`prizes.${i}.amount`, 'Amount', x.amount)}
     ${devField(`prizes.${i}.weight`, 'Chance %', x.weight, 'type="number" step="any"')}
@@ -6370,6 +6399,7 @@ const actions = {
     if (mutate('makegood', {arg: g.id, shards: g.shards, repair: g.repair})) toast('Gift claimed');
   },
   ribbon(){ showNews(); return 'keep'; },
+  multInfo(id){ multInfo(id); return 'keep'; },
   present(){ openEgg(); return 'keep'; },
   openLogin(){ loginScreen = true; signingUp = false; authNote = ''; scrollHome(); },
   closeLogin(){ loginScreen = false; authNote = ''; },
