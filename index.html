@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#223a82">
@@ -52,6 +52,16 @@ td:last-child{text-align:right}
 .tier{font-size:.9rem;color:var(--accent);margin:14px 0 0;padding-bottom:4px;border-bottom:2px solid var(--line)}
 .tier+.item{border-top:0}
 .wrap{padding-bottom:110px}
+/* with the top bar showing, only the area under it scrolls, so Android hides its cursor teardrop at the bar */
+body.shell{height:100vh;height:100dvh;overflow:hidden}
+body.shell .wrap{height:100%;padding-top:0;padding-bottom:0}
+body.shell #app{height:100%;display:flex;flex-direction:column}
+body.shell #app>*{flex:none}
+body.shell .top{position:relative;margin-bottom:0}
+body.shell .top:not(.hasribbon){padding-top:16px}
+body.shell #app>#scroller{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;margin:0 -14px;padding:12px 14px 110px}
+/* the keyboard is up: give its space to the page */
+@media (max-height:520px){body.shell:has(#app input:not([type=checkbox],[type=radio],[type=range]):focus, #app textarea:focus) nav.bottom{display:none}}
 .top{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;margin-bottom:6px}
 .who{margin:0 0 8px;font-size:1.1rem}
 .who .grow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1364,7 +1374,9 @@ function render(){
   // remember where each power dial was, so any that disappear can go out with a poof
   const owner = app.dataset.owner, before = [...app.querySelectorAll('.dial')].map(d => ({slot: d.dataset.id, box: d.getBoundingClientRect(), ghost: d.cloneNode(true)}));
   const leaf = $('bookpage'), read = leaf && {page: leaf.dataset.page, top: leaf.scrollTop};
+  const at = scroller().scrollTop;
   app.innerHTML = page();
+  frameScroll(app, at);
   document.body.classList.toggle('booked', !!$('book'));
   if (read && $('bookpage')?.dataset.page === read.page) $('bookpage').scrollTop = read.top;
   app.dataset.owner = me()?.id || '';
@@ -1398,17 +1410,25 @@ function render(){
   warpShown();
   for (const el of fields()){
     const k = kept.find(x => x[0] === fieldKey(el));
-    if (k){ el.value = k[1]; if (k[2]) el.focus(); }
+    if (k){ el.value = k[1]; if (k[2]) el.focus({preventScroll: true}); }
   }
 }
 
 // the slime behind the sign-in screens, gently bobbing
 let gateScene = null, gateFrame = 0;
-document.addEventListener('scroll', () => {
-  const box = document.activeElement, bar = document.querySelector('#app header.top');
-  if (bar && box?.matches('#app input:not([type=checkbox], [type=radio], [type=range]), #app textarea') && !bar.contains(box)
-      && box.getBoundingClientRect().top + 4 < bar.getBoundingClientRect().bottom) box.blur();
-}, {passive: true, capture: true});
+// what scrolls: the area under the top bar when there is one, otherwise the whole page
+const scroller = () => $('scroller') || document.scrollingElement;
+const scrollHome = () => { scroller().scrollTop = 0; window.scrollTo(0, 0); };
+function frameScroll(app, at){
+  const head = app.querySelector(':scope > header.top');
+  document.body.classList.toggle('shell', !!head);
+  if (!head) return;
+  const box = document.createElement('div'); box.id = 'scroller';
+  let el = head.nextSibling;
+  while (el){ const next = el.nextSibling; if (!el.matches?.('nav.bottom')) box.append(el); el = next; }
+  head.after(box);
+  window.scrollTo(0, 0); box.scrollTop = at;
+}
 function showGate(){
   const on = !!document.querySelector('#app .gate');
   document.body.classList.toggle('gated', on);
@@ -2014,7 +2034,7 @@ function fit(box, height, biggest){
 }
 function fitPage(){
   const box = document.querySelector('#app .fit'), nav = document.querySelector('nav.bottom');
-  if (box && nav) fit(box, innerHeight - (box.getBoundingClientRect().top + scrollY) - nav.offsetHeight - document.querySelector('#app .slot.big').offsetHeight - 30, 1);
+  if (box && nav) fit(box, innerHeight - (box.getBoundingClientRect().top + scroller().scrollTop) - nav.offsetHeight - document.querySelector('#app .slot.big').offsetHeight - 30, 1);
 }
 window.addEventListener('resize', () => { fitPage(); const box = document.querySelector('#stage .fit'); if (box) fit(box, innerHeight * .9, 1.4); });
 function viewGemball(p){
@@ -2439,7 +2459,7 @@ function convertGift(id, from){
   const c = state.claims.find(x => x.id === id), n = c?.gift, before = tokenCount(me());
   if (!n) return;
   if (!mutate('cashGift', {arg: id})){ toast('Your token bank is full'); return; }
-  render(); scrollTo(0, 0);
+  render(); scrollHome();
   const counter = () => document.querySelector('.cur[data-id=tokens]'), to = counter()?.getBoundingClientRect();
   if (calmPlease() || !to){ toast(`+${plural(n, 'token')}`); return; }
   const show = v => { const b = counter()?.querySelector('b'); if (b) b.textContent = v; };
@@ -4567,7 +4587,7 @@ function claimAndShow(id){
   setTimeout(() => {
     find()?.closest('.treat').scrollIntoView({block: 'center', behavior: calmPlease() ? 'auto' : 'smooth'});
     let last = -1, tries = 0;
-    const settle = setInterval(() => { if (scrollY === last || ++tries > 25){ clearInterval(settle); setTimeout(stamp, 250); } last = scrollY; }, 100);
+    const settle = setInterval(() => { if (scroller().scrollTop === last || ++tries > 25){ clearInterval(settle); setTimeout(stamp, 250); } last = scroller().scrollTop; }, 100);
   }, calmPlease() ? 0 : 350);
 }
 // candies, names and buttons line up across every shelf, so each one is as tall as the biggest of its kind
@@ -5917,7 +5937,7 @@ const actions = {
       [['Yes, delete', () => { deleteAccount(); }], ['No', null, true]]);
     return 'keep';
   },
-  replayTour(){ write(TOUR_KEY, me().id); tab = 'tasks'; render(); window.scrollTo(0, 0); return 'keep'; },
+  replayTour(){ write(TOUR_KEY, me().id); tab = 'tasks'; render(); scrollHome(); return 'keep'; },
   tab(id){
     flushTaps(); dropShatter(); calPage = 0;
     if (id === 'friends') viewing = '';
@@ -5928,17 +5948,17 @@ const actions = {
     }
     // your name opens your profile, and tapping it again goes back to where you were
     if (id === 'partners'){ if (tab === 'partners') id = beforeProfile; else beforeProfile = tab; }
-    tab = id; message = ''; editingProfile = false; editingFavs = false; scrollTo(0, 0);
+    tab = id; message = ''; editingProfile = false; editingFavs = false; scrollHome();
   },
   tear(){ tearPage(); return 'keep'; },
   closeBook(){ putAway(); tab = beforeBook; message = ''; },
   page(n){ flipTo(+n); return 'keep'; },
-  viewProfile(id){ viewing = id; tab = 'friends'; scrollTo(0, 0); },
+  viewProfile(id){ viewing = id; tab = 'friends'; scrollHome(); },
   friendsTab(v){ friendsView = v; viewing = ''; },
   boardPeriod(v){ boardPeriod = v; if (v === 'today' && !['n','s'].includes(boardMetric)) boardMetric = 'n'; },
   boardMetric(v){ boardMetric = v; },
   lookAs(v){ lookAs = v; },
-  friendsOpen(){ tab = 'friends'; viewing = ''; friendsView = 'people'; scrollTo(0, 0); },
+  friendsOpen(){ tab = 'friends'; viewing = ''; friendsView = 'people'; scrollHome(); },
   cashGift(id){ const b = document.querySelector(`[data-act=cashGift][data-id="${CSS.escape(id)}"]`); if (b) convertGift(id, b.getBoundingClientRect()); return 'keep'; },
   claimGift(id){ claimAndShow(id); return 'keep'; },
   hideReward(id){ mutate('rewardHide', {arg: id, who: lookAs, value: !state.rewards.find(r => r.id === id)?.hide?.[lookAs]}); },
@@ -6242,8 +6262,8 @@ const actions = {
   reset(){ state = blank(); tab = 'tasks'; save(); },
   toggleSignUp(){ signingUp = !signingUp; authNote = ''; },
   forgot(){ forgot = true; authNote = ''; },
-  openDev(){ tab = 'dev'; devDraft = null; devInbox = null; if (ONLINE) loadInbox(); scrollTo(0, 0); },
-  devClose(){ tab = 'setup'; devDraft = null; scrollTo(0, 0); },
+  openDev(){ tab = 'dev'; devDraft = null; devInbox = null; if (ONLINE) loadInbox(); scrollHome(); },
+  devClose(){ tab = 'setup'; devDraft = null; scrollHome(); },
   devDefaults(){ devDraft = JSON.parse(JSON.stringify(DEFAULT_CONFIG)); toast('Original settings loaded. Save to use them.'); },
   devAdd(kind){
     if (kind === 'prizes') devDraft.prizes.push({kind:'tokens', amount:1, weight:1});
@@ -6262,12 +6282,12 @@ const actions = {
     return 'keep';
   },
   startPreview(){
-    previewPick = previewing = $('previewPick').value; devDraft = null; tab = 'tasks'; scrollTo(0, 0);
+    previewPick = previewing = $('previewPick').value; devDraft = null; tab = 'tasks'; scrollHome();
   },
   stopPreview(){
     previewing = null;
     state = session ? (cloud?.has && usable(cloud.base) ? view() : blank()) : loadLocal();
-    tab = 'dev'; scrollTo(0, 0); if (session) setTimeout(sync);
+    tab = 'dev'; scrollHome(); if (session) setTimeout(sync);
   },
   newsOk(){ write(NEWS_SEEN, NEWS.id); },
   claimGoodie(id){
@@ -6276,7 +6296,7 @@ const actions = {
   },
   ribbon(){ showNews(); return 'keep'; },
   present(){ openEgg(); return 'keep'; },
-  openLogin(){ loginScreen = true; signingUp = false; authNote = ''; scrollTo(0, 0); },
+  openLogin(){ loginScreen = true; signingUp = false; authNote = ''; scrollHome(); },
   closeLogin(){ loginScreen = false; authNote = ''; },
   backToSignIn(){ forgot = false; recovery = null; authNote = ''; },
   newCode(){
@@ -6467,7 +6487,7 @@ function endTour(done){
   try { Object.keys(localStorage).filter(k => k.endsWith('.' + TOUR_ID)).forEach(k => localStorage.removeItem(k)); } catch(e){}
   state = session ? (cloud?.has && usable(cloud.base) ? view() : blank()) : loadLocal();
   touring = null; tab = 'tasks'; $('app').inert = false;
-  if (done){ render(); window.scrollTo(0, 0); if (session) sync(); }
+  if (done){ render(); scrollHome(); if (session) sync(); }
 }
 async function runTour(real){
   const el = document.createElement('div'); el.id = 'tour';
@@ -6476,7 +6496,7 @@ async function runTour(real){
   const run = touring = {el};
   const demo = {id: TOUR_ID, name: real.name, month: real.month, day: real.day, uid: real.uid, buddy: real.buddy, shards: 0, gambleGems: 0, particles: 0, tokens: {}};
   state = {...blank(), active: TOUR_ID, people: [demo]};   // the starter tasks, on a practice profile
-  tab = 'tasks'; render(); window.scrollTo(0, 0);
+  tab = 'tasks'; render(); scrollHome();
   document.body.append(el); $('app').inert = true;
   el.addEventListener('keydown', e => { if (e.key === 'Escape') endTour(true); });
 
@@ -6528,7 +6548,7 @@ async function runTour(real){
     await wait(380); find()?.click(); await wait(after);
   }
   const q = sel => () => document.querySelector(sel);
-  const goTab = async name => { unlight(); tab = name; render(); window.scrollTo(0, 0); await wait(350); };
+  const goTab = async name => { unlight(); tab = name; render(); scrollHome(); await wait(350); };
 
   await wait(400);
   await card(0, '', `Hi ${esc(real.name)}! I'm Gemma`, 'Welcome to Gementum. Want a quick tour? These are practice tasks, so nothing counts yet.', {btn: 'Show me'});
@@ -6538,7 +6558,7 @@ async function runTour(real){
   unlight();
   await press(box, 1500);   // time to read "are you sure" before Yes is tapped
   await press(() => [...document.querySelectorAll('#modal button')].find(b => b.textContent.trim() === 'Yes'), 2600);
-  window.scrollTo(0, 0);
+  scrollHome();
   const watch = () => document.querySelectorAll('#app .task .watchbtn')[2];
   if (watch()) watch().id = 'ttimer';
   await card(2, '#ttimer', 'Time a task', 'Some tasks take a while. Tap the stopwatch to time one.', {btn: 'Try it'});
@@ -6559,7 +6579,7 @@ async function runTour(real){
   badge.remove();
   await wait(2200);
   await press(q('#watch [data-act=watchCheck]'), 2800);
-  window.scrollTo(0, 0);
+  scrollHome();
   await card(3, '#app [data-act=peek]', 'Your gems', '10 shards make 1 gamble gem. 20 shards make 1 gemstone token.');
   await card(4, '#app [data-act=streak]', 'Keep your streak', 'Finish at least one task a day to keep the fire going.');
   await goTab('gemball');
@@ -6575,7 +6595,7 @@ async function runTour(real){
       const part = [...document.querySelectorAll('#app section')].find(x => heading.test(x.querySelector('h2')?.textContent || ''));
       if (!part) continue;
       unlight(); part.id = 'tpart';
-      window.scrollBy({top: part.getBoundingClientRect().top - (innerHeight < 700 ? 146 : 186), behavior: 'smooth'});
+      scroller().scrollBy({top: part.getBoundingClientRect().top - (innerHeight < 700 ? 146 : 186), behavior: 'smooth'});
       await wait(900);
       const out = await card(i, '#tpart', title, text, {out: 'Back to tour', n: pages.length, max: 220});
       part.removeAttribute('id');
