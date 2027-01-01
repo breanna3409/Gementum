@@ -976,7 +976,7 @@ function pickPrize(r, list = GEMBALL){
 }
 const TASKS_MAX = 30;
 const partialShards = n => n;   // a particle makes a partial completion pay in full
-const prizeName = x => x.kind === 'shards' ? plural(x.amount, 'shard') : x.kind === 'gem' ? plural(x.amount, 'gamble gem') : x.kind === 'repair' ? '1 streak repair token' : x.kind === 'particle' ? plural(x.amount || 1, 'partial particle') : x.kind === 'tokens' ? plural(x.amount, 'token')
+const prizeName = x => x.kind === 'shards' ? plural(x.amount, 'shard') : x.kind === 'gem' ? plural(x.amount, 'gamble gem') : x.kind === 'repair' ? plural(x.amount || 1, 'streak repair token') : x.kind === 'particle' ? plural(x.amount || 1, 'partial particle') : x.kind === 'tokens' ? plural(x.amount, 'token')
   : `${x.mult}× shards for ${plural(x.hours,'hour')}`;
 const DAY_MS = 86400000, HOUR_MS = 3600000;
 const MAX_STORED = 999;   // the most anyone can hold of each currency
@@ -5174,7 +5174,7 @@ const ops = {
     if (x.kind === 'particle') p.particles = (p.particles || 0) + (x.amount || 1);
     if (x.kind === 'shards') p.shards += x.amount;   // exactly what's on the label: multipliers don't apply
     if (x.kind === 'gem') p.gambleGems += x.amount;
-    if (x.kind === 'repair') p.repairs = (p.repairs || 0) + 1;
+    if (x.kind === 'repair') p.repairs = (p.repairs || 0) + (x.amount || 1);
     if (x.kind === 'tokens') p.tokens[p.month] = (p.tokens[p.month] || 0) + x.amount;
     if (x.kind === 'boost') (p.boosts = p.boosts || []).push({id: o.id, mult: x.mult, hours: x.hours});
     return `got ${prizeName(x)} from the gemball machine`;
