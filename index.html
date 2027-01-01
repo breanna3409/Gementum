@@ -5592,8 +5592,9 @@ async function sync(){
       // new account: create the profile from the sign-up details
       if (session.profile){
         const item = {id: uid(), ...session.profile, shards: 0, gambleGems: 0, particles: 0, tokens: {}, uid: user};
-        await rest('profiles', {method:'POST', body:{user_id: user, data: {...blank(), active: item.id, people: [item]}}});
-        write(TOUR_KEY, item.id);
+        // another tab (such as the one the email link opened) may have created it a moment ago: that's fine
+        try { await rest('profiles', {method:'POST', body:{user_id: user, data: {...blank(), active: item.id, people: [item]}}}); write(TOUR_KEY, item.id); }
+        catch(e){ if (e.status !== 409) throw e; }
         again = true;
       }
     } else {
@@ -5858,7 +5859,8 @@ async function rpc(fn, body, done = ''){
 }
 async function createProfile(data){
   try {
-    await rest('profiles', {method:'POST', body:{user_id: session.user.id, data}});
+    try { await rest('profiles', {method:'POST', body:{user_id: session.user.id, data}}); }
+    catch(e){ if (e.status !== 409) throw e; }   // already created: just load it
     authNote = ''; await sync();
     return true;
   } catch(e){ authNote = e.message; render(); }
