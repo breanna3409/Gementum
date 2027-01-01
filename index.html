@@ -919,6 +919,9 @@ nav.bottom button.lit{background:#ffd3ec;border:3px solid #f55fb0;animation:litU
 #answers .answer.no{border-left-color:#f0328c}#answers .answer span{grid-column:1;font-size:.9rem}#answers .answer em{grid-column:2;grid-row:1/3;align-self:center;font-style:normal;font-weight:800;display:flex;gap:4px;align-items:center}
 #answers em svg{width:26px;height:26px}.flygain{position:fixed;left:0;top:0;width:28px;height:28px;z-index:60;pointer-events:none}.flygain svg{width:100%;height:100%}
 @keyframes answerdrop{from{transform:translateY(-24px);opacity:0}}
+emo-g{display:inline-block;position:relative;line-height:1}
+emo-c{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0}
+svg.emo{display:inline-block!important;width:1.3em!important;height:1.3em!important;margin:0 .04em!important;vertical-align:-.3em;overflow:visible;filter:none}
 </style>
 </head>
 <body>
@@ -6852,6 +6855,142 @@ function welcome(){
   ['app', 'modal'].forEach(id => { if ($(id)) $(id).inert = true; });
   welcomeAccount();
   scene.layout(); frameId = requestAnimationFrame(frame);
+}
+
+// ----- our own gem-style emoji -----
+// Any of these that shows up in the app's text is drawn in the app's style. The real character stays in the page
+// (unseen) so copying, reading aloud and saving work as before. Text boxes keep the phone's own emoji while typing.
+const EMOJI = (() => {
+  const N = NAVY, PK = '#f55fb0', G = '#ffd23d', M = '#c3bfe0', B = '#8cc8f2', V = '#a98bf0', W = '#fff', GR = '#6fd08c';
+  const S = (d, f, w = 5) => `<path d="${d}" fill="${f}" stroke="${N}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const L = (d, c = N, w = 5) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const F = (d, f) => `<path d="${d}" fill="${f}"/>`;
+  const O = (x, y, r, f, w = 0) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"${w ? ` stroke="${N}" stroke-width="${w}"` : ''}/>`;
+  const OV = (x, y, rx, ry, f, w = 0) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}"${w ? ` stroke="${N}" stroke-width="${w}"` : ''}/>`;
+  const T = (g, t) => `<g transform="${t}">${g}</g>`;
+  const heart = (x, y, s, c = PK, w = 5) => T(S('M0 22C-18 10 -25 0 -23 -9C-20 -21 -5 -22 0 -11C5 -22 20 -21 23 -9C25 0 18 10 0 22Z', c, w / s) + L('M-16 -8Q-14 -13 -9 -13', c === W ? M : W, 3.5), `translate(${x} ${y}) scale(${s})`);
+  const star = (x, y, s, c = W) => T(S('M0 -22Q3 -3 22 0Q3 3 0 22Q-3 3 -22 0Q-3 -3 0 -22Z', c, 4.5 / s), `translate(${x} ${y}) scale(${s})`);
+  const drop = (x, y, s, c = B) => T(S('M0 -18C8 -6 13 1 13 8C13 16 7 21 0 21C-7 21 -13 16 -13 8C-13 1 -8 -6 0 -18Z', c, 4.5 / s) + L('M-6 7Q-6 13 -1 14', W, 3.5), `translate(${x} ${y}) scale(${s})`);
+  const flame = S('M52 6C58 27 84 34 82 62C81 83 66 94 50 94C33 94 18 82 18 62C18 48 27 40 31 30C36 39 38 44 44 44C50 32 44 20 52 6Z', PK) + S('M50 50C56 62 66 64 65 76C64 85 58 90 50 90C41 90 35 84 35 76C35 66 45 62 50 50Z', G, 4) + L('M27 63Q27 54 33 47', W, 5);
+  // faces
+  const GEM = 'M32 10H68L91 33V67L68 90H32L9 67V33Z';
+  const head = (c = G) => S(GEM, c) + L('M19 36L35 20', W, 6);
+  const cheeks = OV(24, 60, 8, 5, '#f55fb0bb') + OV(76, 60, 8, 5, '#f55fb0bb');
+  const eye = x => O(x, 43, 6, N) + O(x + 2, 41, 2, W), eyes = eye(36) + eye(64);
+  const up = x => L(`M${x - 7} 46Q${x} 36 ${x + 7} 46`), down = x => L(`M${x - 7} 42Q${x} 50 ${x + 7} 42`);
+  const ups = up(35) + up(65), downs = down(35) + down(65);
+  const squint = L('M27 38L41 45L27 51') + L('M73 38L59 45L73 51');
+  const smile = L('M36 62Q50 76 64 62'), small = L('M39 66Q50 73 61 66'), frown = L('M39 72Q50 62 61 72');
+  const open = S('M29 59H71Q68 82 50 82Q32 82 29 59Z', N) + F('M39 76Q50 66 61 76Q50 82 39 76Z', PK);
+  const teeth = S('M27 58H73Q70 80 50 80Q30 80 27 58Z', W) + L('M30 68H70M40 59V78M50 59V80M60 59V78', N, 2.5);
+  const kiss = L('M47 60Q57 61 51 66Q59 68 47 73', N, 4.5);
+  const tongue = (x, y) => S(`M${x - 11} ${y}Q${x - 12} ${y + 20} ${x} ${y + 20}Q${x + 12} ${y + 20} ${x + 11} ${y}Z`, PK, 4) + L(`M${x} ${y + 2}V${y + 11}`, N, 2.5);
+  const face = (...parts) => head() + parts.join('');
+  const laugh = face(squint, open) + S('M22 52Q8 66 16 73Q26 76 28 62Z', B, 4) + S('M78 52Q92 66 84 73Q74 76 72 62Z', B, 4);
+  const spiral = x => L(`M${x} 44Q${x + 4} 44 ${x + 2} 48Q${x - 5} 50 ${x - 5} 43Q${x - 2} 35 ${x + 6} 38Q${x + 12} 46 ${x + 5} 53Q${x - 6} 57 ${x - 11} 47`, N, 3.5);
+  const x_ = x => L(`M${x - 6} 38L${x + 6} 50M${x + 6} 38L${x - 6} 50`);
+  const big = x => O(x, 47, 12, N) + O(x + 4, 42, 4.5, W) + O(x - 4, 51, 2.5, W) + L(`M${x - 8} 57Q${x} 63 ${x + 8} 57`, B, 4);
+  const lips = (fill = PK) => S('M8 50Q22 24 39 30Q45 32 50 37Q55 32 61 30Q78 24 92 50Q74 80 50 80Q26 80 8 50Z', fill);
+  const asks = (x, y, s, r, c) => T(L('M-7 -7Q-7 -15 1 -15Q9 -15 9 -8Q9 -3 3 0Q0 2 0 6M0 16V16.5', N, 13) + L('M-7 -7Q-7 -15 1 -15Q9 -15 9 -8Q9 -3 3 0Q0 2 0 6M0 16V16.5', c, 6), `translate(${x} ${y}) rotate(${r}) scale(${s})`);
+  const E = {
+    '🙂': face(eyes, small),
+    '🙃': T(face(eyes, small), 'rotate(180 50 50)'),
+    '😊': face(cheeks, eyes, smile),
+    '😀': face(eyes, open),
+    '😃': face(OV(36, 41, 6, 10, N) + OV(64, 41, 6, 10, N), open),
+    '😄': face(cheeks, ups, open),
+    '😁': face(cheeks, ups, teeth),
+    '😆': face(squint, open),
+    '😅': face(ups, open) + drop(82, 22, .85),
+    '😂': laugh,
+    '🤣': T(laugh, 'rotate(-28 50 50)'),
+    '😉': face(eye(36), up(65), smile),
+    '😋': face(cheeks, ups, L('M31 62Q50 80 69 62'), S('M57 72Q58 88 69 84Q77 79 69 66Z', PK, 4)),
+    '😝': face(squint, L('M31 63H69'), tongue(50, 63)),
+    '😏': face(L('M26 40H44M56 40H74', N, 4.5), O(40, 45, 5, N) + O(70, 45, 5, N), L('M38 69Q54 74 66 60')),
+    '🥰': face(cheeks, ups, L('M37 62Q50 75 63 62')) + heart(18, 22, .6) + heart(84, 30, .5) + heart(80, 80, .55),
+    '😍': face(heart(33, 42, .58) + heart(67, 42, .58), open),
+    '😘': face(cheeks, eye(36), up(65), kiss) + heart(79, 73, .65),
+    '😚': face(cheeks, downs, kiss),
+    '🥲': face(cheeks, eyes, smile) + drop(74, 63, .6),
+    '🥹': face(L('M25 33Q33 25 42 29M75 33Q67 25 58 29', N, 4), big(34), big(66), L('M42 74Q46 70 50 74Q54 78 58 74', N, 4)),
+    '😭': face(L('M27 44Q35 38 43 44M57 44Q65 38 73 44'), S('M30 50V84Q36 90 42 84V50Z', B, 4), S('M58 50V84Q64 90 70 84V50Z', B, 4), S('M41 74Q50 60 59 74Q50 69 41 74Z', N, 4)),
+    '😔': face(L('M26 36L40 31M74 36L60 31', N, 4), downs, L('M42 70Q50 65 58 70')),
+    '😞': face(down(35) + down(65), frown),
+    '😩': face(L('M26 33L42 38M74 33L58 38', N, 4), L('M27 50Q35 40 43 50M57 50Q65 40 73 50'), S('M33 78Q36 61 50 61Q64 61 67 78Q50 72 33 78Z', N, 4)),
+    '😫': face(squint, S('M30 68Q38 58 50 62Q62 58 70 68Q66 84 50 82Q34 84 30 68Z', N, 4), F('M39 78Q50 70 61 78Q50 83 39 78Z', PK)),
+    '😱': S('M32 8H68L90 30V60L72 90Q50 106 28 90L10 60V30Z', G) + F('M12 42V31L33 10.5H67L88 31V42Q70 33 50 35Q30 33 12 42Z', B) + L('M19 33L34 18', W, 6) + OV(35, 42, 11, 13, W, 4) + OV(65, 42, 11, 13, W, 4) + O(35, 43, 3, N) + O(65, 43, 3, N) + OV(50, 76, 11, 18, N) + OV(50, 87, 6.5, 4, PK) + L('M3 34L0 42L4 50L1 58M97 34L100 42L96 50L99 58', N, 4),
+    '😮‍💨': face(downs, OV(46, 65, 6, 8, N)) + S('M62 82Q56 74 66 73Q68 65 77 70Q86 66 89 75Q99 77 93 86Q90 94 80 90Q72 96 68 89Q58 90 62 82Z', W, 4),
+    '🥱': head() + L('M27 46Q34 54 41 46M59 46Q66 54 73 46') + OV(50, 71, 15, 17, N) + OV(50, 81, 9, 5, PK) + S('M12 33Q18 2 50 4Q80 4 92 38Q94 50 88 58L80 32Q60 22 40 26Z', V) + S('M10 30Q40 14 82 28L80 38Q44 26 12 40Z', W, 4.5) + O(88, 60, 8, W, 4.5),
+    '🫠': S('M32 10H68L91 33V62Q93 72 84 72Q78 72 79 80Q96 84 92 90Q86 96 62 92Q52 98 38 93Q10 96 8 88Q6 81 22 80Q24 72 17 70Q9 67 9 58V33Z', G) + L('M19 36L35 20', W, 6) + O(36, 40, 5, N) + O(64, 50, 5, N) + L('M32 66Q46 72 52 68Q60 66 68 74'),
+    '🥳': T(face(cheeks, up(34), O(63, 45, 6.5, N), O(65, 43, 2.2, W), L('M50 27Q62 20 72 30', N, 3.5)), 'translate(0 8) scale(.94)') + L('M46 72Q68 80 80 72Q92 64 90 76Q88 84 82 78', N, 15) + L('M46 72Q68 80 80 72Q92 64 90 76Q88 84 82 78', V, 8) + L('M58 76L62 74M72 76L75 72', G, 5) + O(46, 72, 5, N) + S('M8 40L18 1L48 22Z', PK, 4.5) + L('M13 24L33 13M10 34L43 19', G, 5) + O(18, 4, 6, G, 3.5) + T(S('M-5 -4H5V4H-5Z', B, 3), 'translate(70 7) rotate(25)') + O(91, 24, 5, PK, 3) + T(S('M-5 -4H5V4H-5Z', GR, 3), 'translate(5 70) rotate(-30)') + star(87, 48, .38, G),
+    '🫣': head() + O(35, 40, 8.5, N) + O(65, 40, 8.5, N) + O(37.5, 37, 3.2, W) + O(67.5, 37, 3.2, W) + L('M26 25Q35 19 44 25M56 25Q65 19 74 25', N, 4) + S('M2 56H98V72H2Z', PK) + S('M7 72H93V96H7Z', V) + L('M9 62H30', W, 4),
+    '🫪': S('M26 16Q50 2 74 16Q99 20 91 46Q98 82 68 88Q52 97 36 89Q8 88 12 58Q0 26 26 16Z', G) + OV(30, 36, 17, 19, W, 4.5) + OV(70, 36, 17, 19, W, 4.5) + O(32, 29, 7, N) + O(68, 29, 7, N) + O(34, 27, 2.5, W) + O(70, 27, 2.5, W) + OV(50, 71, 8, 6, N),
+    '🧐': face(eye(36), L('M27 31Q35 27 43 32', N, 4), L('M56 27Q65 19 76 26', N, 4), `<circle cx="66" cy="43" r="14" fill="#ffffff66" stroke="${N}" stroke-width="4"/>`, O(66, 43, 5, N), L('M78 51Q86 66 80 82', N, 3), L('M40 70Q50 66 60 70')),
+    '😵': face(x_(35), x_(65), OV(50, 70, 9, 10, N)),
+    '😵‍💫': face(spiral(34), spiral(66), L('M33 70Q40 63 47 70Q54 77 61 70L67 67', N, 4.5)),
+    '😈': S('M26 22Q6 20 8 2Q18 14 40 12Z', PK) + S('M74 22Q94 20 92 2Q82 14 60 12Z', PK) + head(V) + L('M26 35L43 43M74 35L57 43') + O(37, 51, 5.5, N) + O(63, 51, 5.5, N) + S('M28 64Q50 72 72 64Q66 83 50 83Q34 83 28 64Z', W, 4.5),
+    '💀': S('M32 8H68L90 30V54L76 66V84L68 91H32L24 84V66L10 54V30Z', W) + OV(33, 44, 11, 12, N) + OV(67, 44, 11, 12, N) + O(36, 40, 3, W) + O(70, 40, 3, W) + S('M50 55L44 66H56Z', N, 3) + L('M38 75V90M50 75V90M62 75V90', N, 3.5) + L('M19 33L33 18', M, 5),
+    '👀': OV(28, 50, 21, 32, W, 5) + OV(72, 50, 21, 32, W, 5) + OV(20, 58, 11, 15, N) + OV(64, 58, 11, 15, N) + O(23, 52, 4, W) + O(67, 52, 4, W),
+    '🤷‍♀': head() + L('M24 30Q33 20 43 28', N, 4.5) + L('M58 36H74', N, 4.5) + O(35, 44, 6, N) + O(67, 46, 6, N) + L('M36 68Q48 60 64 66') + asks(11, 16, 1.05, -16, PK) + asks(91, 12, .85, 16, V),
+    '❤': heart(50, 52, 1.85), '🤍': heart(50, 52, 1.85, W), '💜': heart(50, 52, 1.85, V), '💛': heart(50, 52, 1.85, G),
+    '❤‍🔥': T(flame, 'translate(-4 -6) scale(1.08)') + heart(50, 67, 1.3),
+    '💟': S('M22 8H78L92 22V78L78 92H22L8 78V22Z', V) + heart(50, 52, 1.35, W),
+    '💌': S('M6 24H94V82H6Z', W) + L('M7 26L50 58L93 26M7 80L35 50M93 80L65 50', N, 4) + heart(50, 58, .8),
+    '💎': S('M28 16H72L94 40L50 90L6 40Z', B) + L('M6 40H94M28 16L39 40L50 90L61 40L72 16M39 40L50 16L61 40', N, 3) + L('M20 37L30 25', W, 6),
+    '👄': lips() + L('M9 50Q30 44 50 52Q70 44 91 50', N, 4.5) + L('M25 41Q31 35 37 37', W, 4.5),
+    '🫦': lips() + S('M22 49Q50 38 78 49Q64 66 50 66Q36 66 22 49Z', N, 4) + S('M36 45H48V58Q42 62 36 56Z', W, 3) + S('M52 45H64V56Q58 62 52 58Z', W, 3) + S('M30 60Q50 54 70 60Q62 76 50 76Q38 76 30 60Z', PK, 4),
+    '💧': drop(50, 49, 2.2),
+    '💦': T(drop(0, 0, 1.15), 'translate(25 66) rotate(45)') + T(drop(0, 0, 1), 'translate(55 34) rotate(45)') + T(drop(0, 0, .85), 'translate(77 70) rotate(45)'),
+    '🫧': [[38, 58, 28], [72, 30, 18], [76, 74, 13]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#bfe4fb" stroke="${N}" stroke-width="4.5"/>` + L(`M${x - r * .6} ${y - r * .1}Q${x - r * .5} ${y - r * .55} ${x - r * .1} ${y - r * .6}`, W, 5)).join(''),
+    '🌈': F('M3 76A47 47 0 0 1 97 76H83A33 33 0 0 0 17 76Z', PK) + F('M10 76A40 40 0 0 1 90 76H76A26 26 0 0 0 24 76Z', G) + F('M17 76A33 33 0 0 1 83 76H69A19 19 0 0 0 31 76Z', GR) + F('M24 76A26 26 0 0 1 76 76H69A19 19 0 0 0 31 76Z', B) + L('M3 76A47 47 0 0 1 97 76H69A19 19 0 0 0 31 76Z') + star(12, 24, .42, W) + star(87, 20, .55, G),
+    '✨': star(40, 58, 1.6, G) + star(74, 27, .85, PK) + star(76, 74, .6, W),
+    '🔥': flame,
+    '🎉': S('M10 91L31 38L63 70Z', V) + L('M21 66L42 81M28 47L55 72', G, 6) + L('M46 33Q44 18 56 13', PK, 6) + L('M67 53Q82 50 88 60', B, 6) + L('M58 44Q66 30 80 26', G, 6) + star(83, 13, .45, PK) + O(34, 17, 5, B) + O(86, 41, 5, PK) + O(68, 11, 4, G),
+    '🎊': L('M50 2V14', N, 4) + T(S('M10 44Q12 14 48 14L44 26L50 34L40 40L46 50Z', PK) + L('M18 34Q22 24 32 21', W, 5), 'rotate(8 30 32)') + T(S('M90 44Q88 14 52 14L56 26L50 34L60 40L54 50Z', G) + L('M68 21Q78 24 82 34', W, 5), 'rotate(-8 70 32)') + L('M47 50Q36 60 44 70Q50 80 40 92', B, 6) + L('M58 52Q70 60 62 72Q58 80 68 88', V, 6) + [[16, 66, PK, 20], [28, 84, G, -30], [82, 64, B, -25], [86, 86, PK, 35], [54, 92, GR, 15], [22, 50, GR, -15], [80, 50, V, 40]].map(([x, y, c, a]) => T(S('M-6 -4H6V4H-6Z', c, 3), `translate(${x} ${y}) rotate(${a})`)).join(''),
+    '🎈': L('M50 70Q40 82 52 90Q58 94 52 98', N, 3.5) + OV(50, 37, 31, 34, PK, 5) + S('M50 70L43 79H57Z', PK, 4) + L('M31 31Q34 17 46 13', W, 6),
+    '🎂': S('M13 54H87V90H13Z', PK) + S('M13 54H87V66Q78 78 69 66Q60 78 50 66Q40 78 31 66Q22 78 13 66Z', W, 4.5) + L('M9 91H91', N, 6) + S('M30 34H38V54H30ZM46 30H54V54H46ZM62 34H70V54H62Z', B, 3.5) + [[34, 22], [50, 18], [66, 22]].map(([x, y]) => S(`M${x} ${y - 9}Q${x + 8} ${y + 2} ${x} ${y + 6}Q${x - 8} ${y + 2} ${x} ${y - 9}Z`, G, 3)).join(''),
+    '🎀': S('M44 56L24 92L37 88L43 96L54 58Z', PK) + S('M56 56L76 92L63 88L57 96L46 58Z', PK) + S('M46 46Q22 14 8 24Q0 48 10 64Q24 74 46 54Z', PK) + S('M54 46Q78 14 92 24Q100 48 90 64Q76 74 54 54Z', PK) + S('M41 39H59L63 50L59 61H41L37 50Z', '#ff8fc4', 4.5) + L('M14 34Q16 27 23 27', W, 5),
+    '🎁': S('M14 44H86V92H14Z', V) + S('M8 30H92V46H8Z', '#c7b2f7') + S('M43 30H57V92H43Z', G, 4) + S('M50 30Q24 30 22 17Q24 4 36 10Q46 16 50 30Z', G, 4.5) + S('M50 30Q76 30 78 17Q76 4 64 10Q54 16 50 30Z', G, 4.5),
+    '🪩': L('M50 2V16', N, 4) + O(50, 55, 37, M, 5) + L('M15 43H85M13 57H87M18 71H82M50 18Q26 55 50 92M50 18Q74 55 50 92M50 18V92', N, 2.5) + F('M27 45H37V55H27Z', W) + F('M53 59H63V69H53Z', PK) + F('M61 31H69V41H61Z', B) + star(17, 20, .45, W) + star(86, 82, .5, G),
+    '🎄': S('M42 80H58V94H42Z', M, 4) + S('M50 13L73 40H62L80 61H68L89 83H11L32 61H20L38 40H27Z', GR) + O(44, 44, 5, PK, 3) + O(60, 58, 5, B, 3) + O(34, 70, 5, G, 3) + O(66, 74, 5, PK, 3) + star(50, 13, .55, G),
+    '💡': L('M50 2V8M12 18L19 24M88 18L81 24M4 48H12M96 48H88', G, 6) + S('M36 70Q36 62 28 54Q20 44 24 32Q31 14 50 14Q69 14 76 32Q80 44 72 54Q64 62 64 70Z', G) + S('M36 70H64V86L57 94H43L36 86Z', M) + L('M37 78H63', N, 3.5) + L('M43 69L42 48L50 55L58 48L57 69', N, 3) + L('M32 38Q34 26 44 22', W, 5),
+    '👍': S('M30 48L46 20Q49 9 57 12Q65 16 60 32L57 42H80Q90 43 88 52Q92 60 84 64Q88 73 78 76Q80 86 68 87H46L30 82Z', M) + S('M10 46H30V86H10Z', B) + L('M62 53H86M62 65H83M60 76H77', N, 3.5) + L('M47 27L51 19', W, 4),
+    '🙏': S('M50 10Q44 8 41 18L26 52Q22 62 26 70L36 84L50 72Z', M) + S('M50 10Q56 8 59 18L74 52Q78 62 74 70L64 84L50 72Z', M) + S('M24 70L41 87L31 96L13 79Z', B) + S('M76 70L59 87L69 96L87 79Z', V) + L('M50 16V70', N, 4),
+    '💪': S('M14 88C10 62 22 40 30 22Q31 8 44 9Q58 10 57 22Q55 32 44 30L41 46Q58 34 75 44Q95 58 85 76Q75 92 48 90Z', M) + L('M42 62Q55 48 69 58', N, 4.5) + L('M76 52Q84 57 85 65', W, 5) + star(80, 20, .55, G)
+  };
+  E['🤷'] = E['🤷‍♀'];
+  return E;
+})();
+const emojiKey = s => s.replace(/[\uFE0F]|\uD83C[\uDFFB-\uDFFF]/g, '');   // any skin tone uses our mist color
+const emojiSegmenter = window.Intl && Intl.Segmenter ? new Intl.Segmenter() : null;
+const EMOJI_SKIP = 'svg,textarea,input,select,option,script,style,emo-text,[contenteditable]';
+function emojifyText(node){
+  const text = node.nodeValue, el = node.parentElement;
+  if (!el || !/[\u2700-\u27BF\uD800-\uDFFF]/.test(text) || el.closest(EMOJI_SKIP)) return;
+  const out = document.createElement('emo-text'); let plain = '', found = false;
+  for (const {segment} of emojiSegmenter.segment(text)){
+    const art = EMOJI[emojiKey(segment)];
+    if (!art){ plain += segment; continue; }
+    found = true;
+    const g = document.createElement('emo-g');
+    g.innerHTML = `<svg class="emo" viewBox="0 0 100 100" aria-hidden="true">${art}</svg><emo-c></emo-c>`;
+    g.lastChild.textContent = segment;
+    out.append(plain, g); plain = '';
+  }
+  if (found){ out.append(plain); node.replaceWith(out); }
+}
+function emojify(root){
+  if (root.nodeType === 3) return emojifyText(root);
+  if (root.nodeType !== 1 || root.closest(EMOJI_SKIP)) return;
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), found = [];
+  while (walk.nextNode()) found.push(walk.currentNode);
+  found.forEach(emojifyText);
+}
+if (emojiSegmenter){
+  new MutationObserver(changes => changes.forEach(c => c.type === 'characterData' ? emojify(c.target) : c.addedNodes.forEach(emojify)))
+    .observe(document.body, {childList: true, subtree: true, characterData: true});
+  emojify(document.body);
 }
 
 readInviteLink();
