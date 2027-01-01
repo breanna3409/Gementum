@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>Gementum scroll test</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#1f3a7e;font:16px system-ui,sans-serif;color:#2d3282}
+header{position:sticky;top:0;z-index:5;background:#223a82;color:#fff;padding:14px;border-bottom:6px solid #f55fb0;text-align:center}
+header button{font:700 15px system-ui;border:2px solid #fff;border-radius:20px;padding:8px 14px;margin:8px 3px 0;background:none;color:#fff}
+header button.on{background:#ffc53d;border-color:#ffc53d;color:#2d3282}
+main{padding:14px 14px 60vh}
+section{background:#fff;border-radius:18px;padding:14px;margin-bottom:14px}
+h2{margin:0 0 8px;font-size:18px;color:#c2186c}
+label{display:block;font-weight:700;font-size:13px;margin-top:8px}
+input{display:block;width:100%;font-size:16px;padding:10px 14px;margin-top:4px;border:3px solid #2d3282;border-radius:20px;background:#fdf1f8}
+/* new: only the area under the top bar scrolls */
+body.new{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+body.new header{position:static}
+body.new main{flex:1;min-height:0;overflow-y:auto}
+</style>
+<body class="new">
+<header><b>Scroll test</b><br><button id="n" class="on">New scrolling</button><button id="o">Like now</button></header>
+<main><section><h2>Buddy prices</h2><label>Animals<input value="15" autocomplete="off"></label><label>Colors<input value="3" autocomplete="off"></label><label>Rare colors<input value="5" autocomplete="off"></label><label>Eyes<input value="3" autocomplete="off"></label></section><section><h2>Shard prices</h2><label>Per gamble gem<input value="10" autocomplete="off"></label><label>Per token<input value="20" autocomplete="off"></label></section><section><h2>Names</h2><label>Display name<input value="Bre" autocomplete="off"></label><label>Nickname<input value="Ben" autocomplete="off"></label></section><section><h2>More boxes</h2><label>One<input value="100" autocomplete="off"></label><label>Two<input value="200" autocomplete="off"></label><label>Three<input value="300" autocomplete="off"></label><label>Four<input value="400" autocomplete="off"></label></section><section><h2>Even more</h2><label>Five<input value="500" autocomplete="off"></label><label>Six<input value="600" autocomplete="off"></label></section></main>
+<script>
+for (const id of ['n','o']) document.getElementById(id).onclick = () => {
+  document.activeElement.blur(); document.body.classList.toggle('new', id === 'n');
+  document.querySelector('main').scrollTop = 0; scrollTo(0, 0);
+  for (const b of ['n','o']) document.getElementById(b).classList.toggle('on', b === id);
+};
+</script>
