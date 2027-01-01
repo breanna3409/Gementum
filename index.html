@@ -1404,6 +1404,11 @@ function render(){
 
 // the slime behind the sign-in screens, gently bobbing
 let gateScene = null, gateFrame = 0;
+document.addEventListener('scroll', () => {
+  const box = document.activeElement, bar = document.querySelector('#app header.top');
+  if (bar && box?.matches('#app input:not([type=checkbox], [type=radio], [type=range]), #app textarea') && !bar.contains(box)
+      && box.getBoundingClientRect().top + 4 < bar.getBoundingClientRect().bottom) box.blur();
+}, {passive: true, capture: true});
 function showGate(){
   const on = !!document.querySelector('#app .gate');
   document.body.classList.toggle('gated', on);
@@ -2111,11 +2116,14 @@ function maybeFly(){
   if (tourBusy()) return;
   const tail = document.querySelector('#app .tail');
   if (!tail || spinning || $('welcome') || $('ribbonFly') || $('burst') || $('modal').style.display === 'grid') return;
-  let seen; try { seen = JSON.parse(localStorage.getItem(SEEN_KEY)) || []; } catch(e){ seen = []; }
-  const fresh = festNews(me()).filter(n => !seen.includes(n.key) && !flown.has(n.key));
+  if (session && syncState === 'syncing'){ setTimeout(maybeFly, 600); return; }   // the account may already have seen it
+  let local; try { local = JSON.parse(localStorage.getItem(SEEN_KEY)) || []; } catch(e){ local = []; }
+  const p = me(), seen = p.seen?.news || [], stage = n => `${n.key} ${n.on ? 'live' : 'soon'}`;
+  // before this was saved to the account, the device noted a coming event without saying which stage
+  const fresh = festNews(p).filter(n => !seen.includes(stage(n)) && !(!n.on && local.includes(n.key)) && !flown.has(stage(n)));
   if (!fresh.length) return;
-  fresh.forEach(n => flown.add(n.key));
-  try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen, ...fresh.map(n => n.key)].slice(-40))); } catch(e){}
+  fresh.forEach(n => flown.add(stage(n)));
+  mutate('seen', {news: fresh.map(stage)});
   if (!document.body.animate || matchMedia('(prefers-reduced-motion: reduce)').matches){ showNews(); return; }
   const layer = document.createElement('div'); layer.id = 'ribbonFly';
   layer.innerHTML = fresh.slice(0, 3).map(n => `<div class="flyer"><div class="band"><b>${n.name}</b><span>${n.when} · ${n.what}</span></div></div>`).join('');
@@ -2464,12 +2472,13 @@ function maybePal(){
   clearTimeout(palTimer);
   if (tourBusy()) return;
   const p = me(); if (!p || tab !== 'tasks') return;
-  const day = dayKey(), done = p.days?.[day] || 0, m = [...PALS].reverse().find(x => done >= x), was = read(palKey(p));
-  if (!m || (was && was.day === day && was.m >= m)) return;
-  if (spinning || !document.querySelector('#app header.top') || document.body.classList.contains('gated') || document.querySelector('#welcome, #ribbonFly, #egg, #burst, #sheet, #cheer, #slap, #shatter, .melt, #watch, #pal') || $('modal').style.display === 'grid'){
+  const day = dayKey(), done = p.days?.[day] || 0, m = [...PALS].reverse().find(x => done >= x);
+  // read(palKey) is where this was noted before it was saved to the account
+  if (!m || [p.seen?.dance, read(palKey(p))].some(was => was && was.day === day && was.m >= m)) return;
+  if (spinning || (session && syncState === 'syncing') || !document.querySelector('#app header.top') || document.body.classList.contains('gated') || document.querySelector('#welcome, #ribbonFly, #egg, #burst, #sheet, #cheer, #slap, #shatter, .melt, #watch, #pal') || $('modal').style.display === 'grid'){
     palTimer = setTimeout(maybePal, 600); return;
   }
-  write(palKey(p), {day, m});
+  mutate('seen', {day, m});
   showPal(p, m);
 }
 function showPal(p, m){
@@ -2581,6 +2590,7 @@ function applyEdit(d, id, set, p){
   if (set.name !== t.name){
     t.was = [...(t.was || []), t.name].slice(-10);   // history under an old name stays private if the task is
     if (p.topTask === t.name) p.topTask = set.name;
+    for (const who of ['pal', 'partner']) if (p.topFor?.[who] === t.name) p.topFor = {...p.topFor, [who]: set.name};
   }
   t.name = set.name; t.shards = set.shards; t.limit = set.limit;
   return true;
@@ -2791,7 +2801,7 @@ function favoriteShelf(p, mine){
   if (!list.length && !mine) return '';
   const cards = list.map(x => mine ? badge(x) : badge(x).replace(' data-act="badge"', ' disabled'));
   return `<div class="favorites"><h3>★ Favorites</h3>${list.length ? `<div class="trophyshelf">${cards.join('')}</div>`
-    : '<p>Tap an unlocked badge to pin up to three. Your partner can see them.</p>'}</div>`;
+    : '<p>Tap an unlocked badge to pin up to three. Pals and partners can see them.</p>'}</div>`;
 }
 function badgeCase(p, c){
   const shelves = shelvesOf(c.list).map((row, i) => {
@@ -4618,18 +4628,23 @@ function partnerExtras(data, edit){
 const SHARE_CHOICES = [['buddy','your buddy'], ['balances','currencies'], ['today','today'], ['week','this week'], ['badges','favorite badges'],
   ['shop','token shop'], ['tasks','tasks'], ['activity','recent history']];
 const shares = (d, key) => d.share?.[key] !== false;
+// the top task and favorite badges can differ for pals and partners; until changed, each follows the shared choice
+const topOf = (p, who) => p.topFor?.[who] ?? p.topTask ?? 'off';
+const favsOf = (p, who) => p.favsFor?.[who] ?? p.favorites ?? [];
+// whole sections are switched separately for pals and partners; `share` is the older setting for both
+const sharesWith = (p, who, key) => p.shareFor?.[who]?.[key] ?? p.share?.[key] !== false;
 // single lines and icons can be hidden too, separately for pals and partners
 const itemOff = (p, who, key) => !!p.itemHide?.[who]?.[key];
 const itemX = (key, label) => { const off = itemOff(me(), lookAs, key);
   return `<button class="xbtn" data-act="hideItem" data-id="${esc(key)}" aria-pressed="${off}" aria-label="${off ? 'Show' : 'Hide'} ${esc(label)} ${off ? 'to' : 'from'} ${lookAs}s">${off ? '+' : '✕'}</button>`; };
 // the only copy of your data a partner can read: just what you've switched on
 function shareView(d, rev, all){
-  const p = d.people[0], on = key => all || p.share?.[key] !== false;
+  const p = d.people[0], on = key => all || sharesWith(p, 'partner', key);
   const person = {id: p.id, uid: p.uid, name: p.name, month: p.month, mage: p.mage, unlocked: p.unlocked,
     shards: 0, gambleGems: 0, particles: 0, tokens: {}};
   const off = key => !all && itemOff(p, 'partner', key), curOf = {shards: 'shards', gambleGems: 'gems', tokens: 'tokens'};
   if (on('balances')) for (const k of ['shards','gambleGems','particles','tokens','earnedShards','earnedTokens']) if (!off('cur:' + curOf[k]) && p[k] !== undefined) person[k] = p[k];
-  if (on('badges')) person.favorites = (p.favorites || []).filter(k => badgeByKey(p, k)?.got && !off('badge:' + k));
+  if (on('badges')) person.favorites = favsOf(p, 'partner').filter(k => badgeByKey(p, k)?.got && !off('badge:' + k));
   if (on('buddy') && p.buddy) person.buddy = {own: [], wear: p.buddy.wear, favs: p.buddy.favs};
   // anything waiting for their approval is always included, or they couldn't approve it
   const asking = t => t.partial && (t.partial.status === 'pending' || (t.partial.status === 'approved' && !t.partial.by));
@@ -4652,7 +4667,7 @@ let editingProfile = false, editingFavs = false;
 
 // ----- Profile cards: the small page every friend can see -----
 function cardView(d, rev, p = d.people[0], all, who = 'pal'){
-  const on = key => all || p.share?.[key] !== false, today = dayKey(), days = {};
+  const on = key => all || sharesWith(p, who, key), today = dayKey(), days = {};
   const off = key => !all && itemOff(p, who, key);
   for (let i = 0; i < 15; i++){
     const k = shiftDay(today, -i), w = p.wk?.[k];
@@ -4662,13 +4677,14 @@ function cardView(d, rev, p = d.people[0], all, who = 'pal'){
   }
   // the task done most this week, or the one you picked; off until you turn it on
   let top = null;
-  if (p.topTask && p.topTask !== 'off'){
+  const topChoice = topOf(p, who);
+  if (topChoice !== 'off'){
     const count = {};
     const current = n => d.tasks.some(t => t.name === n) ? n : d.tasks.find(t => (t.was || []).includes(n))?.name || n;   // renamed tasks keep their count
     for (let k = weekStart(today), i = 0; i < 7; i++, k = shiftDay(k, 1)) for (const [name, n] of Object.entries(p.wk?.[k]?.t || {})) { const now = current(name); count[now] = (has(count, now) ? count[now] : 0) + n; }
-    const best = p.topTask === 'auto' ? Object.entries(count).sort((a, b) => b[1] - a[1])[0] : [p.topTask, has(count, p.topTask) ? count[p.topTask] : 0];
+    const best = topChoice === 'auto' ? Object.entries(count).sort((a, b) => b[1] - a[1])[0] : [topChoice, has(count, topChoice) ? count[topChoice] : 0];
     // a task you picked shows right away; the automatic one needs something completed first
-    const picked = p.topTask !== 'auto' && d.tasks.some(t => t.name === p.topTask);
+    const picked = topChoice !== 'auto' && d.tasks.some(t => t.name === topChoice);
     if (best && (best[1] > 0 || picked)) top = {name: String(best[0]).slice(0, 80), n: best[1]};
   }
   // the leaderboard still needs the daily counts unless you've left it too
@@ -4676,7 +4692,7 @@ function cardView(d, rev, p = d.people[0], all, who = 'pal'){
     days: on('today') || on('week') || p.board !== false ? days : {}, top, board: p.board !== false, crowns: p.champ?.n || 0,
     hide: ['buddy','today','week'].filter(k => !on(k)),
     off: all ? [] : Object.keys(p.itemHide?.[who] || {}).filter(k => /^(cur|today|week):/.test(k))};
-  if (on('badges')) card.favs = (p.favorites || []).filter(k => badgeByKey(p, k)?.got && !off('badge:' + k)).slice(0, 3);
+  if (on('badges')) card.favs = favsOf(p, who).filter(k => badgeByKey(p, k)?.got && !off('badge:' + k)).slice(0, 3);
   if (on('balances')){
     card.money = {};
     for (const [k, v] of [['shards', p.shards], ['tokens', tokenCount(p)], ['gems', p.gambleGems]]) if (!off('cur:' + k)) card.money[k] = v;
@@ -4696,7 +4712,7 @@ function goodCard(c){
     && (!c.buddy || (!!c.buddy.wear && Object.values(c.buddy.wear).every(v => typeof v === 'string' && /^[\w-]{0,30}$/.test(v))));
 }
 const shopRows = list => list.slice(0, 60).map(r => ({id: r.id, name: String(r.name).slice(0, 60), cost: r.cost, ...(r.out || soldOut(r) ? {out: true} : {})}));
-const palShop = (d, p = d.people[0]) => p.share?.shop === false ? null : shopRows(myRewards(d, p.id).filter(r => !r.hide?.pal));
+const palShop = (d, p = d.people[0]) => !sharesWith(p, 'pal', 'shop') ? null : shopRows(myRewards(d, p.id).filter(r => !r.hide?.pal));
 const goodShop = list => Array.isArray(list) && list.length <= 60 && list.every(r => !!r && typeof r.name === 'string' && Number.isInteger(r.cost) && r.cost >= 0 && /^[\w-]{1,40}$/.test(r.id));
 function statsOf(c, from, days){
   const out = {n: 0, s: 0, g: 0, k: 0, b: 0};
@@ -4726,8 +4742,8 @@ const statRow = (label, n) => `<div class="item"><div class="grow">${label}</div
 // while editing your own page, every section gets an x; tapping it greys the section out
 function section(key, body, edit){
   if (!edit) return body;
-  const off = me().share?.[key] === false, label = SHARE_CHOICES.find(([k]) => k === key)[1];
-  return `<div class="editable ${off ? 'off' : ''}"><button class="xbtn" data-act="hideSec" data-id="${key}" aria-pressed="${off}" aria-label="${off ? 'Show' : 'Hide'} ${label}">${off ? '+' : '✕'}</button><div class="editbody">${body}</div></div>`;
+  const off = !sharesWith(me(), lookAs, key), label = SHARE_CHOICES.find(([k]) => k === key)[1];
+  return `<div class="editable ${off ? 'off' : ''}"><button class="xbtn" data-act="hideSec" data-id="${key}" aria-pressed="${off}" aria-label="${off ? 'Show' : 'Hide'} ${label} ${off ? 'to' : 'from'} ${lookAs}s">${off ? '+' : '✕'}</button><div class="editbody">${body}</div></div>`;
 }
 function profileCard(c, id, {button = '', first = '', edit = false, mine = false, gift = false, items = []} = {}){
   const t = todayOf(c), w = weekOf(c), hidden = k => !edit && (c.hide || []).includes(k);
@@ -4769,7 +4785,7 @@ function profileCard(c, id, {button = '', first = '', edit = false, mine = false
     + (wallet ? section('balances', card(`<div class="walletrow">${wallet}</div>`), edit) : '')
     + stats('Today', 'today', [['n','Tasks completed', t.n], ['s','Shards earned', t.s]])
     + stats('This week', 'week', [['n','Tasks completed', w.n], ['s','Shards earned', w.s], ['g','Gamble gems spent', w.g], ['k','Tokens spent', w.k]])
-    + (favs || edit ? section('badges', card(favs || '<h2>★ Favorites</h2><p class="muted">Pin up to three badges from your gallery.</p>'), edit) : '')
+    + (favs || edit ? section('badges', card((favs || '<h2>★ Favorites</h2><p class="muted">Pin up to three badges.</p>') + (edit ? `<button class="small" data-act="pickFavs">Choose badges for ${lookAs}s</button>` : '')), edit) : '')
     + (gift ? card(`<h2>Send a gift</h2><form data-form="gift:${id}" class="row">${amountInput('amount','Amount to gift')} ${typeSelect('type')}<button class="primary">Send</button></form>`) : '')
     + ((shop || edit) && (mine || canGift(me())) ? section('shop', card(`<h2 class="minisign">${GEMS[c.month][1]} Token Shop</h2>${shop || '<p class="muted">Your shop is empty.</p>'}${!mine ? '' : `<p class="muted">${edit ? `Choosing what ${lookAs}s see. Switch the button above for ${lookAs === 'pal' ? 'partners' : 'pals'}.` : `Friends see this once they've unlocked Periphira.`}</p>`}`), edit) : '');
 }
@@ -4778,14 +4794,14 @@ const offlineCard = () => ONLINE ? authCard() : '<section class="card"><h2>Frien
 
 // ----- Your own profile: what your friends see -----
 function viewMe(p){
-  const edit = editingProfile, c = cardView(state, 0, p, edit, lookAs), tasks = state.tasks.filter(t => t.who === 'any' || t.who === p.id), top = p.topTask || 'off';
+  const edit = editingProfile, c = cardView(state, 0, p, edit, lookAs), tasks = state.tasks.filter(t => t.who === 'any' || t.who === p.id), top = topOf(p, lookAs);
   const option = (v, label) => `<option value="${esc(v)}" ${v === top ? 'selected' : ''}>${esc(label)}</option>`;
   const picker = !edit ? '' : `<label class="toppick">Display a top task <select data-top>${option('off', 'None')}${option('auto', 'My most completed')}${tasks.map(t => option(t.name, t.name)).join('')}</select></label>
     ${top === 'auto' && !c.top ? '<p class="muted">Your message appears once you complete a task this week.</p>' : ''}`;
   const mine = state.people[0] === p ? state : {...state, people: [p]};
   return `<div class="profilehead"><div class="profiletitle"><h2 class="tasks-title">Your profile</h2><button class="pencil ${edit ? 'on' : seenShelves(p).includes('profile') ? '' : 'new'}" data-act="editProfile" aria-pressed="${edit}" aria-label="${edit ? 'Finish editing' : 'Edit profile'}">${PENCIL}</button></div></div>
     <p class="center">${edit ? `Tap ✕ to hide something from ${lookAs}s. Tap the pencil when done.` : 'This is what your friends see'}</p>${seg('lookAs', [['pal','as a pal'], ['partner','as a partner']], lookAs)}
-    ${profileCard(c, myId(), {button: picker, edit, mine: true, items: edit ? myRewards(state, p.id) : lookAs === 'pal' ? palShop(mine) || [] : p.share?.shop === false ? [] : myRewards(state, p.id).filter(r => !r.hide?.partner)})}
+    ${profileCard(c, myId(), {button: picker, edit, mine: true, items: edit ? myRewards(state, p.id) : lookAs === 'pal' ? palShop(mine) || [] : !sharesWith(p, 'partner', 'shop') ? [] : myRewards(state, p.id).filter(r => !r.hide?.partner)})}
     ${lookAs === 'partner' ? partnerExtras(shareView(mine, 0, edit), edit) : ''}`;
 }
 
@@ -4937,6 +4953,18 @@ function goodUndo(s){ return (s.undo || []).every(u => cleanId(u.id) && UNDO_KIN
 // Every data change is an "operation" that can be replayed on a newer server copy.
 // Each one rechecks its conditions, so the same shards can't be spent on two phones.
 const ops = {
+  // pop-ups already shown, kept with the account so signing in again doesn't replay them
+  seen(d, o, p){
+    const was = p.seen || {};
+    if (Array.isArray(o.news)){
+      const add = o.news.filter(k => typeof k === 'string' && k.length <= 100 && !(was.news || []).includes(k));
+      if (!add.length) return false;
+      p.seen = {...was, news: [...(was.news || []), ...add].slice(-40)};
+    } else {
+      if (typeof o.day !== 'string' || !PALS.includes(o.m) || (was.dance?.day === o.day && was.dance.m >= o.m)) return false;
+      p.seen = {...was, dance: {day: o.day, m: o.m}};
+    }
+  },
   makegood(d, o, p){
     if ((p.goodies || []).includes(o.arg) || !(o.shards >= 0 && o.shards <= 200) || !(o.repair >= 0 && o.repair <= 5)) return false;
     p.shards = Math.min(MAX_STORED, p.shards + o.shards); p.repairs = (p.repairs || 0) + o.repair;
@@ -5168,7 +5196,8 @@ const ops = {
   },
   share(d, o, p){
     if (!SHARE_CHOICES.some(([k]) => k === o.key)) return false;
-    p.share = {...p.share, [o.key]: !!o.value};
+    if (o.who === 'pal' || o.who === 'partner') p.shareFor = {...p.shareFor, [o.who]: {...p.shareFor?.[o.who], [o.key]: !!o.value}};
+    else p.share = {...p.share, [o.key]: !!o.value};
   },
   redeem(d, o, p){
     const r = d.rewards.find(x => x.id === o.arg);
@@ -5341,7 +5370,10 @@ const ops = {
     else { c.tasks = c.tasks.filter(id => id !== o.key); if (o.value) c.tasks.push(o.key); }
     d.approvers = {...d.approvers, [o.friend]: c};
   },
-  profileSet(d, o, p){ if (o.key === 'top') p.topTask = String(o.value).slice(0, 80); else if (o.key === 'board') p.board = !!o.value; else return false; },
+  profileSet(d, o, p){ const who = o.who === 'pal' || o.who === 'partner' ? o.who : '';
+    if (o.key === 'top' && who) p.topFor = {...p.topFor, [who]: String(o.value).slice(0, 80)};
+    else if (o.key === 'favs' && who && Array.isArray(o.value)) p.favsFor = {...p.favsFor, [who]: [...new Set(o.value)].filter(k => badgeByKey(p, k)?.got).slice(0, 3)};
+    else if (o.key === 'top') p.topTask = String(o.value).slice(0, 80); else if (o.key === 'board') p.board = !!o.value; else return false; },
   champion(d, o, p){ if (p.champ?.week === o.week) return false; p.champ = {week: o.week, n: (p.champ?.n || 0) + 1}; }
 };
 const NO_PROFILE_NEEDED = ['addPerson','claim'];
@@ -5910,9 +5942,18 @@ const actions = {
   cashGift(id){ const b = document.querySelector(`[data-act=cashGift][data-id="${CSS.escape(id)}"]`); if (b) convertGift(id, b.getBoundingClientRect()); return 'keep'; },
   claimGift(id){ claimAndShow(id); return 'keep'; },
   hideReward(id){ mutate('rewardHide', {arg: id, who: lookAs, value: !state.rewards.find(r => r.id === id)?.hide?.[lookAs]}); },
+  pickFavs(){
+    const p = me(), who = lookAs, got = allBadges(p).filter(b => b.got), now = favsOf(p, who).filter(k => got.some(b => b.key === k));
+    if (!got.length){ toast('Unlock a badge first'); return 'keep'; }
+    const pick = i => `<p><select class="favpick" aria-label="Badge ${i + 1}"><option value="">None</option>${got.map(b => `<option value="${esc(b.key)}" ${now[i] === b.key ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></p>`;
+    ask(`<h2>Badges ${who}s see</h2>${[0, 1, 2].map(pick).join('')}`, [['Cancel', null], ['Save', () => {
+      mutate('profileSet', {key: 'favs', who, value: [...document.querySelectorAll('.favpick')].map(x => x.value).filter(Boolean)}); render();
+    }, true]]);
+    return 'keep';
+  },
   editProfile(){ seeShelf('profile'); editingProfile = !editingProfile; },
   hideItem(key){ mutate('itemHide', {key, who: lookAs, value: !itemOff(me(), lookAs, key)}); },
-  hideSec(key){ mutate('share', {key, value: me().share?.[key] === false}); },
+  hideSec(key){ mutate('share', {key, who: lookAs, value: !sharesWith(me(), lookAs, key)}); },
   inviteKind(v){ inviteKind = v; },
   // the phone's own share sheet where there is one, otherwise the clipboard
   nickname(id){
@@ -6370,7 +6411,7 @@ document.addEventListener('change', e => {
   else if ('approver' in t.dataset){ const [friend, key] = t.dataset.approver.split('|'); if (key === 'changes' && !t.checked){ if (mutate('askChange', {change: {id: uid(), kind: 'off', friend, by: [friend]}})) toast(`Sent to ${partnerName(friend)} to OK`); }
     else mutate('approver', {friend, key, value: t.checked}); render(); }
   else if ('stock' in t.dataset) mutate('rewardStock', {arg: t.dataset.stock, value: stockLimit(t.value)});
-  else if ('top' in t.dataset) mutate('profileSet', {key: 'top', value: t.value});
+  else if ('top' in t.dataset) mutate('profileSet', {key: 'top', who: lookAs, value: t.value});
   else if ('board' in t.dataset) mutate('profileSet', {key: 'board', value: t.checked});
   else return;
   render();
