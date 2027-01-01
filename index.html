@@ -922,6 +922,23 @@ nav.bottom button.lit{background:#ffd3ec;border:3px solid #f55fb0;animation:litU
 emo-g{display:inline-block;position:relative;line-height:1}
 emo-c{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0}
 svg.emo{display:inline-block!important;width:1.3em!important;height:1.3em!important;margin:0 .04em!important;vertical-align:-.3em;overflow:visible;filter:none}
+nav.bottom button{position:relative}
+.mailcount{position:absolute;right:2px;top:0;min-width:19px;height:19px;line-height:19px;border-radius:20px;background:#f0428f;border:2px solid #fff;color:#fff;font:800 12px system-ui;font-style:normal;text-align:center}
+.envelope{position:relative;flex:none;width:240px;height:160px;margin:150px 0 8px;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.envelope:disabled{opacity:1}
+.envelope:focus,.envelope:focus-visible{outline:none;box-shadow:none}
+.envelope>span{position:absolute;left:0;top:0;line-height:0}.envelope svg{display:block}
+.envelope .envfront{z-index:3}.envelope .envflap{z-index:4;transform-origin:50% 4px}
+.envelope .envsticker{left:45px;top:10px;width:150px;height:150px;z-index:2;opacity:0;transform:scale(.55)}.envelope .envsticker svg{width:100%;height:100%}
+.envelope.open .envflap{animation:envFlap .45s ease-in forwards}
+.envelope.open .envsticker{animation:envOut 1.2s ease-out .35s forwards}
+@keyframes envFlap{45%{transform:scaleY(0);z-index:4}46%{z-index:1}100%{transform:scaleY(-1);z-index:1}}
+@keyframes envOut{0%{opacity:1;transform:scale(.55);z-index:2}50%{opacity:1;transform:translateY(-140px) scale(.8) rotate(-6deg);z-index:2}51%{z-index:6}100%{opacity:1;transform:translateY(-122px) scale(1.05);z-index:6}}
+.envspark{position:absolute;width:34px;height:34px;animation:envSpark 1.3s ease-in-out .9s infinite alternate both;pointer-events:none}
+@keyframes envSpark{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1.1)}}
+#egg.mail.leaving .envelope,#egg.mail.leaving .envspark{visibility:hidden}
+.envfly{position:fixed;line-height:0}.envfly svg{width:100%;height:100%}
+@media (prefers-reduced-motion:reduce){.envelope.open .envflap,.envelope.open .envsticker,.envspark{animation-duration:1ms;animation-delay:0s;animation-iteration-count:1}}
 </style>
 </head>
 <body>
@@ -1424,6 +1441,7 @@ function render(){
   welcomeAccount();
   maybeAnswers();
   maybeNotes();
+  maybeMail();
   maybeRecap();
   maybePal();
   maybeInvite();
@@ -1548,7 +1566,7 @@ function page(){
     partners: viewMe, friends: viewFriends, history: viewHistory, setup: viewSetup, dev: viewDev})[tab](p);
   const u = lastUndo(p.id), undoes = u ? `Undo: ${u.label}` : 'Nothing to undo';
   return html + `<nav class="bottom">${[['tasks','tasks','Tasks'],['gemball','gemball','Gemball'],['activate','activate','Activate'],['shop','shop','Shop'],['friends','partners','Friends']]
-    .map(([k,i,l]) => (k === 'friends' && waiting() ? x => x.replace('class="', 'class="lit ') : x => x)(go(k, `<span>${icon(i)}</span>${l}${k === 'friends' && waiting() ? '<em class="alert" aria-label="Something needs your approval"></em>' : ''}`, l))).join('')}
+    .map(([k,i,l]) => (k === 'friends' && waiting() ? x => x.replace('class="', 'class="lit ') : x => x)(go(k, `<span>${icon(i)}</span>${l}${k === 'friends' && waiting() ? '<em class="alert" aria-label="Something needs your approval"></em>' : ''}${k === 'friends' && p.mail?.length ? `<em class="mailcount" aria-label="${plural(p.mail.length, 'new sticker')}">${p.mail.length}</em>` : ''}`, l))).join('')}
     <button class="navundo" data-act="undo" ${u ? `data-id="${u.id}"` : ''} ${!u || spinning ? 'disabled' : ''} aria-label="${esc(undoes)}" title="${esc(undoes)}"><span>${icon('undo')}</span>Undo</button></nav>`;
 }
 
@@ -2417,6 +2435,55 @@ function flyGained(el, gained){
       };
   }
 }
+// ----- a sticker from a friend arrives in an envelope -----
+const envPart = (w, h, body) => `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${body}</svg>`;
+const envPath = (d, fill, width = 6) => `<path d="${d}" fill="${fill}" stroke="${NAVY}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"/>`;
+const envelopeArt = () => `<span class="envback">${envPart(240, 160, envPath('M4 4H236V156H4Z', '#d9c9fb'))}</span>
+  <span class="envflap">${envPart(240, 100, envPath('M4 4H236L120 96Z', '#b99cf4') + envPath('M120 66C108 58 103 52 105 46C108 39 117 40 120 47C123 40 132 39 135 46C137 52 132 58 120 66Z', '#f55fb0', 4))}</span>
+  <span class="envsticker"></span>
+  <span class="envfront">${envPart(240, 160, envPath('M4 4L120 92L236 4V156H4Z', '#c7b2f7') + envPath('M4 156L100 78M236 156L140 78', 'none'))}</span>`;
+function maybeMail(){
+  if (tourBusy()) return;
+  const p = me(); if (!p?.mail?.length || spinning || stampWaiting || document.querySelector('#welcome, #ribbonFly, #sheet, #watch, #pal, #egg, #burst, #cheer, #slap') || $('modal').style.display === 'grid' || document.body.classList.contains('gated')) return;
+  const note = p.mail[0], art = homeSticker(p, note.sticker) || (p.archive || []).find(x => x.id === note.sticker);
+  if (!art){ mutate('seenMail', {ids: [note.id]}); return; }
+  const sender = called(note.fromId, note.from), friend = stickerPals().find(x => x.id === note.fromId), calm = calmPlease();
+  const el = document.createElement('div'); el.id = 'egg'; el.className = 'mail';
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', `${sender} sent you a sticker`);
+  el.innerHTML = `<h2>${esc(sender)} sent you a sticker!</h2>
+    <button type="button" class="envelope" aria-label="Open the envelope">${envelopeArt()}</button>
+    <p class="eggtip" aria-live="polite">Tap to open</p><div class="giftpick"></div>`;
+  document.body.append(el);
+  ['app', 'modal'].forEach(id => { $(id).inert = true; });
+  const env = el.querySelector('.envelope'), slot = el.querySelector('.envsticker'), pick = el.querySelector('.giftpick');
+  slot.innerHTML = designSvg(art);
+  if (!calm) env.animate([{transform: 'translateY(-90vh) rotate(-14deg)'}, {transform: 'translateY(18px) rotate(4deg)', offset: .6}, {transform: 'translateY(-8px) rotate(-2deg)', offset: .8}, {transform: 'none'}], {duration: 850, easing: 'ease-out'});
+  env.focus({preventScroll: true});
+  const leave = () => { el.remove(); ['app', 'modal'].forEach(id => { $(id).inert = false; }); mutate('seenMail', {ids: [note.id]}); render(); };
+  env.addEventListener('click', () => {
+    if (env.classList.contains('open')) return;
+    env.classList.add('open'); env.disabled = true;
+    el.querySelector('.eggtip').textContent = '';
+    for (const [x, y, c] of [[8, 24, '#ffd23d'], [86, 27, '#f55fb0'], [5, 47, '#fff'], [90, 45, '#fff'], [76, 18, '#ffd23d']])
+      el.insertAdjacentHTML('beforeend', `<svg class="envspark" style="left:${x}%;top:${y}%" viewBox="-24 -24 48 48" aria-hidden="true">${envPath('M0 -21Q3 -3 21 0Q3 3 0 21Q-3 3 -21 0Q-3 -3 0 -21Z', c, 3)}</svg>`);
+    pick.innerHTML = `<button type="button" class="primary" data-mail="keep">Add to my collection</button>${friend ? '<button type="button" data-mail="back">Send one back</button>' : ''}`;
+    pick.querySelector('[data-mail=keep]').addEventListener('click', collect);
+    pick.querySelector('[data-mail=back]')?.addEventListener('click', () => { leave(); stickerPick(friend.id); });
+    pick.querySelector('button').focus({preventScroll: true});
+  });
+  // the sticker flies into the gallery book
+  function collect(){
+    const book = document.querySelector('#app header.top [data-id=badges]');
+    if (calm || !book) return leave();
+    const from = slot.getBoundingClientRect(), to = book.getBoundingClientRect();
+    el.classList.add('leaving');
+    const bit = document.createElement('div'); bit.className = 'envfly'; bit.innerHTML = designSvg(art);
+    bit.style.cssText = `left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px`;
+    el.append(bit);
+    const dx = to.left + to.width / 2 - from.left - from.width / 2, dy = to.top + to.height / 2 - from.top - from.height / 2;
+    bit.animate([{transform: 'none'}, {transform: `translate(${dx}px,${dy}px) scale(.15) rotate(360deg)`}], {duration: 700, easing: 'cubic-bezier(.4,0,.7,1)', fill: 'forwards'}).onfinish = leave;
+  }
+}
 function maybeNotes(){
   if (tourBusy()) return;
   const p = me(); if (!p?.notes?.length || spinning || stampWaiting || document.querySelector('#welcome, #ribbonFly, #sheet, #watch, #pal, #egg, #burst, #cheer, #slap') || $('modal').style.display === 'grid' || document.body.classList.contains('gated')) return;
@@ -2610,7 +2677,10 @@ function goodMessage(m){
   return false;
 }
 function deliver(d, to, msg, from, id){
-  if (msg.kind === 'sticker') giftSticker(to, msg, from, id);
+  if (msg.kind === 'sticker'){
+    const sticker = giftSticker(to, msg, from, id);
+    to.mail = [...(to.mail || []), {id: String(id), sticker, from: String(from.name), ...(typeof from.id === 'string' ? {fromId: from.id} : {})}].slice(-20);
+  }
   if (msg.kind === 'gift') give(to, msg.thing);
   if (msg.kind === 'reward') d.claims.unshift({id, who: to.id, name: `${msg.name} (gift from ${from.name})`, item: String(msg.name), from: String(from.name), ...(msg.cost ? {gift: msg.cost} : {})});
   if ((msg.kind === 'gift' || msg.kind === 'reward') && from.name !== 'a returned trade')
@@ -2629,6 +2699,7 @@ function giftSticker(p, msg, from, id){
   // nobody has picked for a long while: the oldest one that isn't on a cover goes to the archive by itself
   const used = x => ['front','back'].some(side => (p.cover?.[side] || []).some(c => c.id === x.id));
   while (p.gifted.length > DESIGNS_MAX + WAITING_MAX) stow(p, (p.gifted.find(x => !used(x)) || p.gifted[0]).id);
+  return same ? same.id : stored ? stored.id : `gift-${id}`;
 }
 // move a friend's sticker to the archive, off any cover it was on
 function stow(p, id){
@@ -2678,6 +2749,7 @@ function goodExtras(s){
       && (p.champ === undefined || (typeof p.champ.week === 'string' && int(p.champ.n)))
       && (p.answers === undefined || (Array.isArray(p.answers) && p.answers.length <= 20 && p.answers.every(x => x && typeof x.id === 'string' && typeof x.who === 'string' && typeof x.what === 'string' && (x.shards === undefined || Number.isInteger(x.shards)))))
       && (p.notes === undefined || (Array.isArray(p.notes) && p.notes.length <= 20 && p.notes.every(x => x && typeof x.id === 'string' && typeof x.text === 'string')))
+      && (p.mail === undefined || (Array.isArray(p.mail) && p.mail.length <= 20 && p.mail.every(x => x && [x.id, x.sticker, x.from].every(v => typeof v === 'string'))))
       && (p.favorites === undefined || (Array.isArray(p.favorites) && p.favorites.length <= 3 && p.favorites.every(k => typeof k === 'string'))))
     && (s.offers || []).every(o => cleanId(o.id) && cleanId(o.from) && typeof o.fromName === 'string' && goodThing(o.give) && goodThing(o.want))
     && Object.values(s.approvers || {}).every(c => c && typeof c.partial === 'boolean' && Array.isArray(c.tasks) && c.tasks.every(t => typeof t === 'string'))
@@ -5399,6 +5471,7 @@ const ops = {
     if (name) d.nicknames[o.arg] = name; else delete d.nicknames[o.arg];
   },
   seenAnswers(d, o, p){ p.answers = (p.answers || []).filter(x => !o.ids.includes(x.id)); },
+  seenMail(d, o, p){ const n = (p.mail || []).length; p.mail = (p.mail || []).filter(x => !o.ids.includes(x.id)); return p.mail.length < n ? undefined : false; },
   seenNotes(d, o, p){ p.notes = (p.notes || []).filter(x => !o.ids.includes(x.id)); },
   sent(d, o){ d.outbox = (d.outbox || []).filter(x => x.id !== o.arg); },
   makeSticker(d, o, p){
@@ -6847,7 +6920,7 @@ function welcome(){
   window.closeWelcome = () => {
     cancelAnimationFrame(frameId); window.removeEventListener('resize', resize); document.removeEventListener('keydown', key);
     root.remove(); ['app', 'modal'].forEach(id => { if ($(id)) $(id).inert = false; });
-    maybeFly(); maybeEgg(); maybeTour(); maybeArchive();
+    maybeFly(); maybeEgg(); maybeTour(); maybeMail(); maybeArchive();
   };
   const key = e => { if (e.key === 'Escape') closeWelcome(); };
   root.addEventListener('click', e => e.target.closest('[data-login]') ? logIn() : closeWelcome());
