@@ -52,6 +52,14 @@ td:last-child{text-align:right}
 .tier{font-size:.9rem;color:var(--accent);margin:14px 0 0;padding-bottom:4px;border-bottom:2px solid var(--line)}
 .tier+.item{border-top:0}
 .wrap{padding-bottom:110px}
+#app button.kind{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border-radius:18px;padding:12px 14px;margin-top:10px;box-shadow:none;border:3px solid #d9dbf0;background:#fff;color:#2d3282}
+#app button.kind.on{border-color:#2d3282;background:#fff3c4}
+.kind .kindart{font-size:28px;flex:none}.kind .kindtext{flex:1;min-width:0}.kind b{display:block;font-size:17px}.kind b+span{display:block;font-weight:400;font-size:13px;line-height:1.35}
+.kind .perk{display:block;padding-left:12px;text-indent:-12px}
+#app button.invitego{width:100%;margin-top:14px}
+.invitenote{font-size:12px;text-align:center;margin:8px 0 0}
+.invitepaste{text-align:center;margin:14px 0 0;padding-top:10px;border-top:3px dotted #ffa6dc}
+#app .invitepaste button{background:none;border:0;box-shadow:none;padding:4px;min-height:0;color:#c2186c;font-weight:700;text-decoration:underline}
 /* with the top bar showing, only the area under it scrolls, so Android hides its cursor teardrop at the bar */
 body.shell{height:100vh;height:100dvh;overflow:hidden}
 body.shell .wrap{height:100%;padding-top:0;padding-bottom:0}
@@ -1403,6 +1411,7 @@ function render(){
   maybeNotes();
   maybeRecap();
   maybePal();
+  maybeInvite();
   maybeTour();
   maybeArchive();
   evenShelves();
@@ -1448,7 +1457,7 @@ function showGate(){
 }
 
 function authCard(){
-  return `<div class="card"><h2>${signingUp ? 'Create your account' : 'Sign in'}</h2>
+  return `<div class="card">${pendingInvite() && !session ? '<p><b>You\'re invited! Sign in or create an account to accept.</b></p>' : ''}<h2>${signingUp ? 'Create your account' : 'Sign in'}</h2>
     <form data-form="auth" class="row">
     ${signingUp ? `<input type="text" name="name" placeholder="Display name" maxlength="30" autocomplete="nickname" required aria-label="Display name">${birthdayFields()}` : ''}
     <input type="text" name="email" inputmode="email" autocapitalize="off" autocomplete="username" placeholder="Email" required aria-label="Email">
@@ -1488,7 +1497,7 @@ function page(){
   if (recovery) return gate(resetCard());
   if (forgot && !session) return gate(forgotCard());
   if (loginScreen && !session) return gate(signInCard());
-  if (ONLINE && !session) return gate(authCard());
+  if (ONLINE && !session) return gate(pendingInvite() && !inviteSkipped && inIosBrowser() ? iosInviteCard() : authCard());
   if (session){
     if (needMfa) return gate(`<div class="card"><h2>Enter your code</h2><p class="muted">Open your authenticator app.</p>${codeForm}${signOutButton()}</div>`);
     if (!cloud) return `<div class="card"><p>Loading your account… ${syncState === 'offline' ? 'You appear to be offline.' : ''}</p>
@@ -4838,6 +4847,7 @@ function viewFriends(p){
   return `<h2 class="tasks-title">Friends</h2>${seg('friendsTab', [['people','People'], ['board','Leaderboard']], friendsView)}
     ${friendsView === 'board' ? viewBoard(p) : viewPeople(p)}`;
 }
+const kindTile = (kind, art, name, text) => `<button class="kind ${inviteKind === kind ? 'on' : ''}" data-act="inviteKind" data-id="${kind}" aria-pressed="${inviteKind === kind}"><span class="kindart" aria-hidden="true">${art}</span><span class="kindtext"><b>${name}</b><span>${text}</span></span></button>`;
 function viewPeople(p){
   const tasks = state.tasks.filter(t => t.who === 'any' || t.who === p.id), crowns = crowned();
   const row = f => {
@@ -4854,23 +4864,74 @@ function viewPeople(p){
         ${open ? `<div class="approver">${tick('partial', 'Partial completions', conf.partial, onlyOne)}${onlyOne ? '<p class="muted">At least one partner has to approve partials.</p>' : ''}${changes}${tasks.map(t => tick(t.id, esc(t.name), conf.tasks.includes(t.id))).join('')}</div>` : ''}`}`;
   };
   const of = kind => cloud.friends.filter(f => f.kind === kind);
-  const inv = cloud.invite && new Date(cloud.invite.expires) > new Date() ? cloud.invite : null;
   return `<section class="card"><h2>Partners (${of('partner').length} of 5)</h2>${of('partner').map(row).join('') || '<p class="muted">Partners can approve your tasks.</p>'}</section>
     <section class="card"><h2>Pals</h2>${of('pal').map(row).join('') || '<p class="muted">Pals see your profile page and swap stickers.</p>'}<p class="muted">${cloud.friends.length} of 20 friends</p></section>
-    <section class="card"><h2>Add a friend</h2><p class="muted">Choose what to invite them as, then send them your code.</p>
-      ${seg('inviteKind', [['pal','Pal'], ['partner','Partner']], inviteKind)}
-      ${inv ? `<p>${inv.kind === 'partner' ? 'Partner' : 'Pal'} invite (works once, expires ${esc(new Date(inv.expires).toLocaleString())}):<br><b style="overflow-wrap:anywhere;user-select:all">${esc(inv.code)}</b></p><button class="primary" data-act="shareCode">Share code</button> ` : ''}
-      <p><button data-act="newCode">${inv ? 'New code' : 'Get my invite code'}</button></p>
-      <form data-form="join" class="row"><input type="text" name="name" placeholder="Enter their code" required aria-label="Friend's invite code" autocapitalize="off"><button class="primary">Connect</button></form>
+    <section class="card"><h2>Add a friend</h2>
+      ${kindTile('pal', '💎', 'Pal', 'Sees your profile page and swaps stickers and gifts with you.')}
+      ${kindTile('partner', '🤝', 'Partner', `Everything a pal does, plus:${['Reviews your partial task completions', 'Sees your tasks and history, if you choose', 'Can also approve new tasks and check-offs, if you choose'].map(x => `<span class="perk">• ${x}</span>`).join('')}`)}
+      <button class="primary invitego" data-act="sendInvite">Send invite link</button>
+      <p class="muted invitenote">Each link works once, for 24 hours. A new link replaces the last one.</p>
+      <p class="muted invitepaste">Got an invite? <button data-act="pasteInvite">Paste it here</button></p>
       <p role="status">${esc(authNote)}</p></section>`;
+}
+// invite links carry the code after the #, which is never sent to the web server
+const INVITE_KEY = 'gemRewards.invitePending';
+let invitePending = null, inviteSkipped = false, inviteAsking = false, inviteBusy = false;
+const inviteCode = text => (/(?:^|[^0-9a-f])([0-9a-f]{32})(?![0-9a-f])/i.exec(text || '') || [])[1]?.toLowerCase();
+const inviteLink = code => `${appUrl()}#invite=${code}`;
+function pendingInvite(){
+  const x = invitePending || read(INVITE_KEY);
+  return x && Date.now() - x.at < DAY_MS ? x.code : null;
+}
+function holdInvite(code){ invitePending = code ? {code, at: Date.now()} : null; write(INVITE_KEY, invitePending); }
+function readInviteLink(){
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (!q.has('invite')) return;
+  const code = inviteCode(q.get('invite'));
+  history.replaceState(null, '', location.pathname + location.search);
+  if (!ONLINE || !code) return;
+  inviteSkipped = inviteAsking = false; holdInvite(code);
+}
+// an iPhone link opens in Safari, which can't see the sign-in of the app on the Home Screen
+const inIosBrowser = () => (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+  && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches;
+const iosInviteCard = () => `<div class="card" style="text-align:center"><h2>You're invited to Gementum!</h2>
+  <p><b>Already have the app?</b><br>Copy your invite, open Gementum, then go to <b>Friends</b> and tap <b>Paste it here</b>.</p>
+  <button class="primary" data-act="copyInvite">Copy invite</button>
+  <p style="margin-top:20px"><b>New here?</b><br>Add Gementum to your Home Screen first, or start now.</p>
+  <button data-act="inviteSignUp">Create account</button>
+  <p><button class="small" data-act="inviteSignIn">Sign in here</button></p></div>`;
+// ask about a tapped link once you're signed in and nothing else is on screen
+function maybeInvite(){
+  const code = pendingInvite();
+  if (!code || inviteAsking || !session || !me() || tourBusy()) return;
+  if (syncState === 'syncing' || spinning || !document.querySelector('#app header.top') || document.body.classList.contains('gated')
+      || document.querySelector('#welcome, #ribbonFly, #egg, #burst, #sheet, #cheer, #slap, #watch, #pal') || $('modal').style.display === 'grid'){
+    clearTimeout(maybeInvite.timer); maybeInvite.timer = setTimeout(maybeInvite, 600); return;
+  }
+  inviteAsking = true; joinInvite(code);
+}
+async function shareInvite(inv){
+  const text = `Add me as a ${inv.kind === 'partner' ? 'partner' : 'pal'} on Gementum! ${inviteLink(inv.code)}`;
+  const copy = () => navigator.clipboard?.writeText(text).then(() => toast('Invite copied. Paste it to your friend.'), () => toast('Couldn\'t copy the link'));
+  if (!navigator.share) return copy();
+  try { await navigator.share({text}); }
+  catch(e){
+    // some phones only open the share menu straight from a tap, so offer one more
+    if (e.name !== 'AbortError') ask(`<h2>Your invite link is ready</h2>`, [['Share it', () => { navigator.share({text}).catch(copy); }, true], ['Copy it', copy]]);
+  }
 }
 async function joinInvite(code){
   try {
     const info = await rest('rpc/invite_info', {method:'POST', body:{invite: code}});
+    holdInvite(null);
     const kind = info.kind === 'partner' ? 'partners' : 'pals';
-    ask(`<h2>${esc(info.name || 'Someone')} invited you to be ${kind}</h2><p class="muted">${kind === 'partners' ? 'Partners can approve each other\'s tasks and send gifts.' : 'Pals see each other\'s profile page and swap stickers.'}</p>`,
-      [['Accept', () => { rpc('accept_invite', {invite: code}, 'Connected!'); }, true], ['Decline', null]]);
-  } catch(e){ authNote = e.message; render(); }
+    ask(`<h2>${esc(info.name || 'Someone')} invited you to be ${kind}</h2><p class="muted">${kind === 'partners' ? 'Partners can approve each other\'s tasks and send gifts.' : 'Pals see each other\'s profile page and swap stickers and gifts.'}</p>`,
+      [['Accept', () => { rpc('accept_invite', {invite: code}, 'Connected!').then(() => { if (authNote) toast(authNote); }); }, true], ['Decline', null]]);
+  } catch(e){
+    if (!(e instanceof TypeError)) holdInvite(null);   // offline keeps it for next time
+    authNote = e instanceof TypeError ? 'Can\'t reach the server. Check your connection.' : e.message; toast(authNote); render();
+  }
 }
 function stickerPick(to){
   const p = me(), f = stickerPals().find(x => x.id === to); if (!f) return;
@@ -5984,15 +6045,29 @@ const actions = {
       [['Save', () => save($('nickText').value), true], ['Cancel', null]]);
     return 'keep';
   },
-  shareCode(){
-    const inv = cloud?.invite; if (!inv) return 'keep';
-    const link = location.protocol.startsWith('http') ? `\n${location.origin + location.pathname}` : '';
-    const text = `Add me as a ${inv.kind === 'partner' ? 'partner' : 'pal'} on Gementum! My invite code: ${inv.code}${link}`;
-    const copy = () => { const fail = () => toast('Press and hold the code to copy it');
-      navigator.clipboard ? navigator.clipboard.writeText(inv.code).then(() => toast('Code copied'), fail) : fail(); };
-    if (navigator.share) navigator.share({text}).catch(e => { if (e.name !== 'AbortError') copy(); }); else copy();
+  sendInvite(){
+    if (inviteBusy) return 'keep';
+    inviteBusy = true; authNote = '';
+    rest('rpc/my_invite_code', {method:'POST', body:{invite_kind: inviteKind}})
+      .then(inv => { cloud.invite = inv; saveCloud(); return shareInvite(inv); })
+      .catch(e => { authNote = e.message; render(); })
+      .finally(() => { inviteBusy = false; });
     return 'keep';
   },
+  pasteInvite(){
+    const byHand = () => ask(`<h2>Paste your invite</h2><input type="text" id="pasteText" autocapitalize="off" autocomplete="off" aria-label="Invite link" placeholder="Invite link">`,
+      [['Connect', () => { const code = inviteCode($('pasteText').value); code ? joinInvite(code) : toast('That doesn\'t look like an invite link'); }, true], ['Cancel', null]]);
+    if (navigator.clipboard?.readText) navigator.clipboard.readText().then(t => inviteCode(t) ? joinInvite(inviteCode(t)) : byHand(), byHand);
+    else byHand();
+    return 'keep';
+  },
+  copyInvite(){
+    const code = pendingInvite(); if (!code) return;
+    navigator.clipboard?.writeText(inviteLink(code)).then(() => toast('Copied! Now open Gementum.'), () => toast('Couldn\'t copy. Open the link again.'));
+    return 'keep';
+  },
+  inviteSignUp(){ inviteSkipped = true; signingUp = true; authNote = ''; },
+  inviteSignIn(){ inviteSkipped = true; signingUp = false; authNote = ''; },
   cancelChange(id){ mutate('cancelChange', {arg: id}); },
   approverOpen(id){ approverOpen = approverOpen === id ? '' : id; },
   stickerPick(id){ stickerPick(id); return 'keep'; },
@@ -6299,10 +6374,6 @@ const actions = {
   openLogin(){ loginScreen = true; signingUp = false; authNote = ''; scrollHome(); },
   closeLogin(){ loginScreen = false; authNote = ''; },
   backToSignIn(){ forgot = false; recovery = null; authNote = ''; },
-  newCode(){
-    rpc('my_invite_code', {invite_kind: inviteKind}).then(inv => { if (inv){ cloud.invite = inv; saveCloud(); render(); } });
-    return 'keep';
-  },
   mfaOn(){ enroll(); return 'keep'; },
   mfaOff(){ secure(async () => { await auth('factors/' + factor, {method:'DELETE'}); factor = null; toast('Two-step verification is off'); }); return 'keep'; },
   signOutAll(){
@@ -6395,7 +6466,6 @@ document.addEventListener('submit', e => {
   if (kind === 'reset'){ resetPassword(d.password, d.again, d.code); return; }
   const name = (d.name || '').trim();
   if (!name) return;
-  if (kind === 'join'){ f.reset(); joinInvite(name); return; }
   if (kind === 'rename'){
     if (mutate('rename', {name})) toast('Name changed');
     f.elements.name.value = me().name;
@@ -6754,11 +6824,13 @@ function welcome(){
   scene.layout(); frameId = requestAnimationFrame(frame);
 }
 
+readInviteLink();
 session ? enter() : render();
 if (ONLINE && !session) loadConfig().then(render).catch(() => {});
 welcome();
 readEmailLink();   // password reset and email confirmation links
 window.addEventListener('hashchange', readEmailLink);
+window.addEventListener('hashchange', () => { readInviteLink(); render(); });
 </script>
 </body>
 </html>
