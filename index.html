@@ -727,9 +727,9 @@ body.booked{overflow:hidden}
 .covermini{position:relative;width:128px;height:196px;margin:0 auto;border:3px solid #2d3282;border-radius:12px;overflow:hidden;background-color:var(--cv,#9459d8);box-shadow:inset 0 0 0 3px var(--cedge,#a06be0),inset 0 0 0 5px #ffc53d}
 .covermini .booktitle{top:8%}.covermini .minibadge{position:absolute;left:50%;top:54%;width:50px;height:50px;transform:translate(-50%,-50%);box-sizing:border-box;border-radius:50%;border:4px solid #ffc53d;box-shadow:0 0 0 3px var(--ring1,#7a45bd);background:var(--well2,#43237a)}
 .covermini .dribbon{right:6px;width:18px;height:70px}
-.chip{display:block;width:46px;height:46px;margin:0 auto;border-radius:12px;border:3px solid #2d3282}.swab{display:block;height:52px;border-radius:12px;border:3px solid #2d3282;background-color:var(--cv)}
-.flag{display:block;height:36px;padding:0 2px}.tail{display:block;width:22px;height:74px;margin:0 auto}
-.buddypick .chip,.buddypick .swab,.buddypick .flag{align-self:stretch}.buddypick .chip{align-self:center}
+.cvchip{display:block;width:46px;height:46px;margin:0 auto;border-radius:12px;border:3px solid #2d3282}.cvswab{display:block;height:52px;border-radius:12px;border:3px solid #2d3282;background-color:var(--cv)}
+.cvflag{display:block;height:36px;padding:0 2px}.cvribbon{display:block;width:22px;height:74px;margin:0 auto}
+.buddypick .cvchip,.buddypick .cvswab,.buddypick .cvflag{align-self:stretch}.buddypick .cvchip{align-self:center}
 .trybar{position:absolute;left:14px;right:14px;bottom:calc(34px + env(safe-area-inset-bottom));z-index:10;max-width:420px;margin-inline:auto;background:#fff;color:#2d3282;border:3px dashed #f55fb0;border-radius:20px;padding:8px;text-align:center;font-size:.85rem;box-shadow:0 6px 18px #0007}
 .trybar div{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px}.trybar button{margin:0}
 .tray{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -755,6 +755,7 @@ body.booked{overflow:hidden}
 .pagedots button.on{background:#ffc53d;border-color:#ffc53d}
 .pagedots small{position:absolute;right:6px;color:#fff;opacity:.7;font-size:.68rem}
 .bookghost{position:fixed;inset:0;z-index:24;display:flex;flex-direction:column;padding:4px 8px 12px;pointer-events:none;transform-origin:88% 4%}
+.underbook{display:contents}.bookveil{position:fixed;inset:0;z-index:23;background:#141a46e6;pointer-events:none}
 .bookghost .bookbar{visibility:hidden;height:46px}
 
 .switcher{display:flex;justify-content:center;gap:6px;margin:0 0 8px;flex-wrap:wrap}
@@ -867,6 +868,13 @@ body.booked{overflow:hidden}
 .profilehead{display:flex;justify-content:center;align-items:center}
 .profiletitle{position:relative}.profiletitle .pencil{position:absolute;right:-16px;top:-10px;z-index:3;width:29px;height:29px;min-width:0;min-height:0;margin:0;padding:4px;border:3px solid #2d3282;border-radius:50%;background:#fff;box-shadow:none;line-height:0}.profiletitle .pencil::before{content:'';position:absolute;inset:-7px}.profiletitle .pencil svg{width:100%;height:100%}.profiletitle .pencil.on{background:#ffc53d}
 .editable{position:relative}.editable.off>.editbody{filter:grayscale(1);opacity:.4}.editable>.xbtn{position:absolute;right:-6px;top:-8px;z-index:3;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;background:#f55fb0;color:#fff;font-size:1rem;font-weight:900;line-height:1}
+nav.bottom button span.wiggle{animation:wiggle 2.2s ease-in-out infinite}
+@keyframes wiggle{0%,45%,100%{transform:none}8%,24%{transform:rotate(-14deg) scale(1.12)}16%,32%{transform:rotate(14deg) scale(1.12)}}
+.art.invite{isolation:isolate;animation:wiggleMachine 2.2s ease-in-out infinite}
+.art.invite::before{content:"";position:absolute;inset:-28px -44px;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,#fff27a 45%,#ff8fd0cc 70%,transparent);animation:inviteGlow 1.1s ease-in-out infinite alternate}
+@keyframes wiggleMachine{0%,45%,100%{transform:none}8%,24%{transform:rotate(-2.5deg)}16%,32%{transform:rotate(2.5deg)}}
+@keyframes inviteGlow{from{opacity:.45;transform:scale(.94)}to{opacity:1;transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){nav.bottom button span.wiggle,.art.invite,.art.invite::before{animation:none}nav.bottom button span.wiggle{filter:drop-shadow(0 0 6px #f55fb0)}}
 nav.bottom button.lit{background:#ffd3ec;border:3px solid #f55fb0;animation:litUp 1.2s ease-in-out infinite}@keyframes litUp{50%{box-shadow:0 0 14px 5px #f55fb0}}.card.asking{box-shadow:0 0 0 4px #f55fb0}
 .friend button.view.lit{position:relative;background:#ffd3ec;border-color:#f55fb0;animation:litUp 1.2s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.friend button.view.lit{animation:none}}
@@ -1563,7 +1571,7 @@ function page(){
   const g = p.month;
   document.documentElement.style.setProperty('--accent', GEMS[g][2]);
   const name = GEMS[g][1].toLowerCase();
-  const go = (k, content, label) => `<button class="${tab===k?'on':''}" data-act="tab" data-id="${k}" aria-label="${label}" title="${label}" ${spinning?'disabled':''}>${content}</button>`;
+  const go = (k, content, label) => `<button class="${(tab === 'badges' && k !== 'badges' ? beforeBook : tab) === k ? 'on' : ''}" data-act="tab" data-id="${k}" aria-label="${label}" title="${label}" ${spinning?'disabled':''}>${content}</button>`;
   const news = festNews(p);
   const bar = previewing ? `<div class="previewbar"><span>Previewing ${esc(EVENTS.find(e => e.id === previewing)?.name || '')}. Nothing is saved.</span><button class="small" data-act="stopPreview">Stop</button></div>` : '';
   let html = bar + `<header class="top ${news.length ? 'hasribbon' : ''}">${ribbonTail(news)}<h1 class="who row"><button class="name ${tab === 'partners' ? 'on' : ''}" data-act="tab" data-id="partners" aria-pressed="${tab === 'partners'}" aria-label="${esc(p.name)}: your profile" title="Your profile" ${spinning?'disabled':''}><b>${gem(g)}<span>${esc(p.name)}</span></b></button>${fireButton(p)}
@@ -1578,11 +1586,12 @@ function page(){
   if (!storageOK) html += `<div class="card">${icon('warning')} This browser isn't saving data. Use Settings → Backup before closing.</div>`;
   if (tab !== 'badges'){ coverTry = {}; coverOnBook = false; }
   if (tab === 'badges') html = openBook(p) + html;   // the book lies over everything, bars included
-  else html += ({tasks: viewTasks, gemball: viewGemball, activate: viewActivate, shop: viewRewards,
-    partners: viewMe, friends: viewFriends, history: viewHistory, setup: viewSetup, dev: viewDev})[tab](p);
+  const views = {tasks: viewTasks, gemball: viewGemball, activate: viewActivate, shop: viewRewards,
+    partners: viewMe, friends: viewFriends, history: viewHistory, setup: viewSetup, dev: viewDev};
+  html += tab === 'badges' ? `<div class="underbook" inert>${(views[beforeBook] || viewTasks)(p)}</div>` : views[tab](p);
   const u = lastUndo(p.id), undoes = u ? `Undo: ${u.label}` : 'Nothing to undo';
   return html + `<nav class="bottom">${[['tasks','tasks','Tasks'],['gemball','gemball','Gemball'],['activate','activate','Activate'],['shop','shop','Shop'],['friends','partners','Friends']]
-    .map(([k,i,l]) => (k === 'friends' && waiting() ? x => x.replace('class="', 'class="lit ') : x => x)(go(k, `<span>${icon(i)}</span>${l}${k === 'friends' && waiting() ? '<em class="alert" aria-label="Something needs your approval"></em>' : ''}${k === 'friends' && p.mail?.length ? `<em class="mailcount" aria-label="${plural(p.mail.length, 'new sticker')}">${p.mail.length}</em>` : ''}`, l))).join('')}
+    .map(([k,i,l]) => (k === 'friends' && waiting() ? x => x.replace('class="', 'class="lit ') : x => x)(go(k, `<span${k === 'gemball' && tab !== 'gemball' && gemInvite(p) ? ' class="wiggle"' : ''}>${icon(i)}</span>${l}${k === 'friends' && waiting() ? '<em class="alert" aria-label="Something needs your approval"></em>' : ''}${k === 'friends' && p.mail?.length ? `<em class="mailcount" aria-label="${plural(p.mail.length, 'new sticker')}">${p.mail.length}</em>` : ''}`, l))).join('')}
     <button class="navundo" data-act="undo" ${u ? `data-id="${u.id}"` : ''} ${!u || spinning ? 'disabled' : ''} aria-label="${esc(undoes)}" title="${esc(undoes)}"><span>${icon('undo')}</span>Undo</button></nav>`;
 }
 
@@ -2092,7 +2101,7 @@ const FRONT = `<path d="M62 100Q78 72 106 62" fill="none" stroke="#fff" stroke-w
   <g fill="none" stroke="#ffa6dc" stroke-width="5" stroke-linecap="round">
   <path d="M97 38Q120 29 160 29"/><path d="M58 265Q150 260 236 264"/><path d="M58 304L52 348"/></g>${STICKER}`;
 function machine(canvasId, button){
-  return `<div class="fit"><div class="machine"><div class="art">
+  return `<div class="fit"><div class="machine"><div class="art${canvasId === 'globe' && gemInvite(me()) ? ' invite' : ''}">
     <svg class="shell" viewBox="0 0 300 400" aria-hidden="true">${SHELL}</svg>
     <canvas id="${canvasId}" width="300" height="300" role="button" tabindex="0" aria-label="Tap the glass. Gemball machine full of pink, purple, and blue gemstones"></canvas>
     <svg class="shell" viewBox="0 0 300 400" aria-hidden="true">${FRONT}</svg>
@@ -2766,7 +2775,7 @@ function goodExtras(s){
       && (!p.buddy || (Array.isArray(p.buddy.own) && p.buddy.own.every(k => typeof k === 'string') && Object.values(p.buddy.wear || {}).every(k => typeof k === 'string')
       && (p.buddy.favs === undefined || (Array.isArray(p.buddy.favs) && p.buddy.favs.length <= 3 && p.buddy.favs.every(f => f === null || (typeof f === 'object' && Object.values(f).every(k => typeof k === 'string'))))))) && (p.coverBadge === undefined || typeof p.coverBadge === 'string') && int(p.buddyShards || 0) && int(p.galleryShards || 0)
       && (p.coverOwn === undefined || (Array.isArray(p.coverOwn) && p.coverOwn.every(k => typeof k === 'string'))) && (p.coverLook === undefined || Object.values(p.coverLook).every(k => typeof k === 'string')) && Object.values(p.share || {}).every(v => typeof v === 'boolean') && Object.values(p.cover || {}).every(l => Array.isArray(l) && l.length <= 20 && l.every(x => x && typeof x.id === 'string' && num(x.x) && num(x.y) && (x.s === undefined || num(x.s)) && (x.r === undefined || num(x.r)))) && Object.values(p.stickers || {}).every(int) && (!p.fidgetShard || /^\d+-\d+-\d+$/.test(p.fidgetShard)) && Object.values(p.joined || {}).every(j => j && int(j.n) && typeof j.last === 'string')
-      && Object.values(p.badgeDates || {}).every(num) && Object.values(p.decor || {}).every(v => typeof v === 'string')
+      && (p.stickerAt === undefined || num(p.stickerAt)) && Object.values(p.badgeDates || {}).every(num) && Object.values(p.decor || {}).every(v => typeof v === 'string')
       && [[p.made, DESIGNS_MAX], [p.gifted, DESIGNS_MAX + WAITING_MAX], [p.archive, ARCHIVE_MAX]].every(([list, max]) => list === undefined || (Array.isArray(list) && list.length <= max && list.every(goodKept)))
       && (p.topTask === undefined || typeof p.topTask === 'string') && (p.board === undefined || typeof p.board === 'boolean')
       && (p.champ === undefined || (typeof p.champ.week === 'string' && int(p.champ.n)))
@@ -2933,6 +2942,8 @@ function shelfByKey(p, key){
   return c && shelvesOf(c.list)[+row];
 }
 function stampBadges(p, at){
+  // stickers found before their date was kept count from now
+  if (!p.stickerAt && Object.keys(STICKERS).some(id => p.stickers?.[id] > 0)) p.stickerAt = at;
   const dates = {};
   for (const b of allBadges(p)) if (b.got) dates[b.key] = p.badgeDates?.[b.key] ?? at;
   p.badgeDates = dates;
@@ -3530,6 +3541,15 @@ function stickerPage(p){
       : `<div class="slot-sticker missing" aria-label="Sticker not found yet"><span>?</span></div>`).join('')}</div>${homeShelves(p)}</div>`;
 }
 
+// an invitation to tap the glass: after a 2-day streak with no machine sticker yet,
+// and again when 10 days pass without one while some are still missing
+const LAPSE = 10 * 86400000;
+function gemInvite(p, now = Date.now()){
+  if (!p) return false;
+  const found = Object.keys(STICKERS).filter(id => p.stickers?.[id] > 0).length;
+  if (!found) return streakAt(p) >= 2;
+  return found < Object.keys(STICKERS).length && !!p.stickerAt && now - p.stickerAt >= LAPSE;
+}
 const TAP_KEY = id => `gemRewards.taps.${id}`;
 const tapStore = {};
 const gap = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
@@ -3587,6 +3607,7 @@ function tapGlass(art, x, y){
 }
 function popSticker(id){
   $('slap')?.remove();
+  document.querySelectorAll('#app .invite').forEach(x => x.classList.remove('invite'));   // answered
   const p = me(), el = document.createElement('div'); el.id = 'slap';
   el.setAttribute('role', 'button'); el.tabIndex = 0; el.setAttribute('aria-label', `New sticker: ${stickerTitle(id, p)}. Tap twice to put it in your book.`);
   el.innerHTML = stickerHtml(id, p);
@@ -4124,8 +4145,10 @@ function putAway(){
   const book = $('book'); if (!book || calmPlease()) return;
   const ghost = book.cloneNode(true); ghost.removeAttribute('id'); ghost.className = 'bookghost'; ghost.inert = true;
   ghost.querySelectorAll('[id]').forEach(el => { if (!/^(prism|badge)/.test(el.id)) el.removeAttribute('id'); });
-  document.body.append(ghost);
-  ghost.animate([{transform: 'none', opacity: 1}, {transform: 'scale(.05) rotate(14deg)', opacity: 0}], {duration: 750, easing: 'ease-in', fill: 'forwards'}).onfinish = () => ghost.remove();
+  const veil = document.createElement('div'); veil.className = 'bookveil';
+  document.body.append(veil, ghost);
+  veil.animate([{opacity: 1}, {opacity: 0}], {duration: 600, delay: 100, fill: 'both'}).onfinish = () => veil.remove();
+  ghost.animate([{transform: 'none', opacity: 1}, {transform: 'scale(.05) rotate(14deg)', opacity: 0}], {duration: 750, delay: 100, easing: 'ease-in', fill: 'both'}).onfinish = () => ghost.remove();
 }
 
 // ----- Screens -----
@@ -4589,9 +4612,9 @@ function coverMini(p){
 }
 function coverTile(p, slot, key){
   const name = coverNames(slot)[key][0], look = {...coverLook(p), ...coverTry}, on = look[slot] === key, base = coverTone(look.color);
-  const art = slot === 'color' ? `<span class="chip" style="background:${coverTone(key)}"></span>`
-    : slot === 'pattern' ? `<span class="swab" style="--cv:${base};${coverPattern(key, base, .45).replace(/"/g, '&quot;')}"></span>`
-    : slot === 'banner' ? `<span class="flag">${bannerArt(key)}</span>` : `<span class="tail">${ribbonArt(key)}</span>`;
+  const art = slot === 'color' ? `<span class="cvchip" style="background:${coverTone(key)}"></span>`
+    : slot === 'pattern' ? `<span class="cvswab" style="--cv:${base};${coverPattern(key, base, .45).replace(/"/g, '&quot;')}"></span>`
+    : slot === 'banner' ? `<span class="cvflag">${bannerArt(key)}</span>` : `<span class="cvribbon">${ribbonArt(key)}</span>`;
   return `<button class="${on ? 'on' : ''}" data-act="coverPick" data-id="${slot}:${key}" aria-pressed="${on}">${art}<small>${name}</small>
     <em>${ownsCover(p, slot, key) ? (coverLook(p)[slot] === key && !coverTry[slot] ? 'Using' : 'Yours') : `${shardIcon(p.month)}${COVER_COST[slot]}`}</em></button>`;
 }
@@ -5534,9 +5557,9 @@ const ops = {
     const before = p.taps || 0; p.taps = before + o.taps;
     p.stickers = {...p.stickers};
     const add = (id, n = 1) => p.stickers[id] = (p.stickers[id] || 0) + n;
-    if (o.sticker && o.sticker !== 'master' && Object.prototype.hasOwnProperty.call(STICKERS, o.sticker)) add(o.sticker);
+    if (o.sticker && o.sticker !== 'master' && Object.prototype.hasOwnProperty.call(STICKERS, o.sticker)){ add(o.sticker); p.stickerAt = o.at; }
     const earned = Math.floor(p.taps / TAP_MASTER) - Math.floor(before / TAP_MASTER);
-    if (earned > 0) add('master', earned);
+    if (earned > 0){ add('master', earned); p.stickerAt = o.at; }
     // the rare shard: one a day at the very most, and turning the clock back doesn't bring another
     if (o.shard && p.shards < MAX_STORED && /^\d+-\d+-\d+$/.test(o.day) && (!p.fidgetShard || dayDate(o.day) > dayDate(p.fidgetShard))){
       p.shards++; p.fidgetShard = o.day;
@@ -6295,7 +6318,7 @@ const actions = {
     }
     // your name opens your profile, and tapping it again goes back to where you were
     if (id === 'partners'){ if (tab === 'partners') id = beforeProfile; else beforeProfile = tab; }
-    tab = id; message = ''; editingProfile = false; editingFavs = false; scrollHome();
+    tab = id; message = ''; editingProfile = false; editingFavs = false; if (id !== 'badges') scrollHome();
   },
   tear(){ tearPage(); return 'keep'; },
   closeBook(){ putAway(); tab = beforeBook; message = ''; },
