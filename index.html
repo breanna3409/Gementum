@@ -333,6 +333,7 @@ nav.bottom button.on span{animation:ripple 1.6s ease-in-out 2}
 .buddybig{width:min(170px,48%);margin:2px auto}
 .purseline{display:flex;justify-content:center;align-items:center;gap:4px;font-weight:900}.purseline .coin{width:22px;height:22px}
 .buddystage{position:sticky;top:0;z-index:2;background:#fff;padding:4px 0}
+.bonusline{margin:-6px 0 6px;text-align:center;background:#ffe6f3;border:3px solid #f55fb0;border-radius:999px;padding:3px 10px}
 .previewbox{border:3px dashed #f55fb0;border-radius:18px;padding:6px 8px;margin:6px 0;text-align:center}.previewbox p{margin:0 0 4px}
 .previewchips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}.sheetcard .previewchips button{margin:0;padding:4px 8px;font-size:.73rem;white-space:nowrap;min-height:0}.previewbox .muted{font-size:.72rem;margin:2px 0}
 .buddytabs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:6px 0}
@@ -671,11 +672,11 @@ body.booked{overflow:hidden}
 .bookbar .flipbook{padding:0;border:0;background:none;box-shadow:none;line-height:0}
 .bookbar .flipbook .coin{width:42px;height:42px}
 .tome{perspective:1700px;position:relative;flex:1;min-height:0;width:100%;max-width:460px;margin-inline:auto;overflow:hidden;display:flex;padding:8px 8px 8px 22px;box-sizing:border-box;
-  background:linear-gradient(90deg,#6e43ad 20px,#a06be0 20px);border:4px solid #2d3282;border-radius:12px 26px 26px 12px;box-shadow:0 10px 0 #2d3282,0 14px 26px #0008}
+  background:linear-gradient(90deg,var(--cspine,#6e43ad) 20px,var(--cbody,#a06be0) 20px);border:4px solid #2d3282;border-radius:12px 26px 26px 12px;box-shadow:0 10px 0 #2d3282,0 14px 26px #0008}
 .tome::before{content:'';position:absolute;left:0;top:14px;bottom:14px;width:12px;background:repeating-linear-gradient(#0000 0 26px,#ffc53d 26px 32px,#0000 32px 40px)}
 .leafpage{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;border:4px solid #2d3282;border-radius:6px 18px 18px 6px;box-sizing:border-box}
 .ispaper{background:var(--bg)}
-.iscover{background:#a06be0}
+.iscover{background:var(--cbody,#a06be0)}
 .bookpage{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 0 24px;touch-action:pan-y}
 .bookpage *{touch-action:pan-y}
 .buddyfavs .favrow{display:flex;justify-content:center;gap:8px;margin-top:6px}
@@ -693,12 +694,12 @@ body.booked{overflow:hidden}
 .buddyshelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 4px;padding:4px 10px}
 .buddyshelf figure{margin:0;text-align:center}.buddyshelf figcaption{font-size:.66rem;font-weight:800;line-height:1.15;margin-top:2px}
 .buddyshelf .locked .buddy{filter:grayscale(1);opacity:.35}.buddyshelf .locked .buddy *{animation:none}
-.cover{position:relative;flex:1;overflow:hidden;box-shadow:inset 0 0 0 7px #a06be0,inset 0 0 0 11px #ffc53d;background:#9459d8;touch-action:none;user-select:none;-webkit-user-select:none}
+.cover{position:relative;flex:1;overflow:hidden;box-shadow:inset 0 0 0 7px var(--cedge,#a06be0),inset 0 0 0 11px #ffc53d;background-color:var(--cv,#9459d8);touch-action:none;user-select:none;-webkit-user-select:none}
 .booktitle{position:absolute;left:18%;right:18%;top:6%;margin:0;pointer-events:none}
-.booktitle svg{display:block;width:100%;height:auto;overflow:visible;font-family:ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold','Baloo 2',system-ui,sans-serif;font-weight:900;stroke-linejoin:round}
+.booktitle>svg{display:block;width:100%;height:auto;overflow:visible;font-family:ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold','Baloo 2',system-ui,sans-serif;font-weight:900;stroke-linejoin:round}
 .cover .coverbadge{position:absolute;left:50%;top:54%;width:min(48%,190px,28vh);aspect-ratio:1;transform:translate(-50%,-50%);margin:0;padding:9px;min-height:0;border-radius:50%;border:3px solid #2d3282;
-  background:conic-gradient(from 210deg,#fff3b0,#ffc53d,#b9801c,#ffd86b,#fff8d0,#d99a24,#ffc53d,#fff3b0);box-shadow:0 0 0 6px #7a45bd,0 -3px 0 7px #5b2f96,0 4px 0 6px #c79bf5}
-.coverbadge .well{display:block;position:relative;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 50% 35%,#6a3aad,#43237a);border:3px solid #2d3282;box-sizing:border-box;overflow:hidden;box-shadow:inset 0 7px 10px #0009,inset 0 -3px 4px #ffffff55}
+  background:conic-gradient(from 210deg,#fff3b0,#ffc53d,#b9801c,#ffd86b,#fff8d0,#d99a24,#ffc53d,#fff3b0);box-shadow:0 0 0 6px var(--ring1,#7a45bd),0 -3px 0 7px var(--ring2,#5b2f96),0 4px 0 6px var(--ring3,#c79bf5)}
+.coverbadge .well{display:block;position:relative;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 50% 35%,var(--well1,#6a3aad),var(--well2,#43237a));border:3px solid #2d3282;box-sizing:border-box;overflow:hidden;box-shadow:inset 0 7px 10px #0009,inset 0 -3px 4px #ffffff55}
 .coverbadge .well svg{position:absolute;left:11%;top:11%;width:78%;height:78%}
 .coverbadge .well::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,#ffffffb0 0 12%,#ffffff40 28%,#0000 42% 68%,#ffffff55 74%,#0000 80%)}
 .badgepick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:55vh;overflow-y:auto;padding:4px}
@@ -720,8 +721,17 @@ body.booked{overflow:hidden}
 .stuck.lifted{z-index:4;cursor:grabbing;filter:drop-shadow(0 10px 8px #0007)}
 .stuck.picked{z-index:3}
 .peeloff{transform:rotate(calc(-1 * var(--r,0deg))) scale(calc(1 / var(--s,1)));position:absolute;right:-10px;top:-12px;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;background:#fff;color:#2d3282;border:3px solid #2d3282;font-size:.8rem;line-height:1}
-.cover .addstick{position:absolute;left:11.5px;bottom:11.5px;width:26px;height:26px;min-width:0;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;z-index:5;line-height:0}.addstick svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 0 #15285f88)}
-.cover .addstick::after{content:'';position:absolute;inset:-9px}   /* small to see, still easy to tap */
+.cover .addstick{position:absolute;left:13px;bottom:13px;width:34px;height:34px;min-width:0;min-height:0;margin:0;padding:4px;border:2.5px solid #2d3282;border-radius:50%;background:#fff;box-shadow:0 3px 0 #15285f88;z-index:5;line-height:0}.addstick svg{width:100%;height:100%}
+.cover .addstick::after{content:'';position:absolute;inset:-7px}
+.dribbon{position:absolute;right:14px;top:-2px;width:42px;height:162px;z-index:6;pointer-events:none}
+.covermini{position:relative;width:128px;height:196px;margin:0 auto;border:3px solid #2d3282;border-radius:12px;overflow:hidden;background-color:var(--cv,#9459d8);box-shadow:inset 0 0 0 3px var(--cedge,#a06be0),inset 0 0 0 5px #ffc53d}
+.covermini .booktitle{top:8%}.covermini .minibadge{position:absolute;left:50%;top:54%;width:50px;height:50px;transform:translate(-50%,-50%);box-sizing:border-box;border-radius:50%;border:4px solid #ffc53d;box-shadow:0 0 0 3px var(--ring1,#7a45bd);background:var(--well2,#43237a)}
+.covermini .dribbon{right:6px;width:18px;height:70px}
+.chip{display:block;width:46px;height:46px;margin:0 auto;border-radius:12px;border:3px solid #2d3282}.swab{display:block;height:52px;border-radius:12px;border:3px solid #2d3282;background-color:var(--cv)}
+.flag{display:block;height:36px;padding:0 2px}.tail{display:block;width:22px;height:74px;margin:0 auto}
+.buddypick .chip,.buddypick .swab,.buddypick .flag{align-self:stretch}.buddypick .chip{align-self:center}
+.trybar{position:absolute;left:14px;right:14px;bottom:calc(34px + env(safe-area-inset-bottom));z-index:10;max-width:420px;margin-inline:auto;background:#fff;color:#2d3282;border:3px dashed #f55fb0;border-radius:20px;padding:8px;text-align:center;font-size:.85rem;box-shadow:0 6px 18px #0007}
+.trybar div{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px}.trybar button{margin:0}
 .tray{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .sheetcard .tray button{margin:0;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;background:#fff;color:#2d3282;border:0;box-shadow:none}
 .tray .slapart{width:100%;box-sizing:border-box}.tray .slapart>svg{max-width:74px}
@@ -734,7 +744,7 @@ body.booked{overflow:hidden}
 .strip{position:absolute;top:0;bottom:0;transform-origin:left center;transform-style:preserve-3d}
 .curl>.strip{transform:translateZ(1px)}
 .curl .face{position:absolute;left:0;top:0;bottom:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.curl .face.back{transform:rotateY(180deg);background:var(--bg)}
+.curl .face.back{transform:rotateY(180deg);background:var(--cback,var(--bg))}
 .curl .face{opacity:var(--fade,1)}
 /* light and shadow that make the flat sheet read as curving paper */
 .curl s{position:absolute;inset:0;background:linear-gradient(90deg,#2a1a5573,#2a1a5500 28%,#ffffff4d 68%,#2a1a5540);opacity:var(--shade,0)}
@@ -997,7 +1007,7 @@ function pickPrize(r, list = GEMBALL){
 }
 const TASKS_MAX = 30;
 const partialShards = n => n;   // a particle makes a partial completion pay in full
-const prizeName = x => x.kind === 'shards' ? plural(x.amount, 'shard') : x.kind === 'gem' ? plural(x.amount, 'gamble gem') : x.kind === 'repair' ? plural(x.amount || 1, 'streak repair token') : x.kind === 'particle' ? plural(x.amount || 1, 'partial particle') : x.kind === 'tokens' ? plural(x.amount, 'token')
+const prizeName = x => x.kind === 'buddy' ? plural(x.amount, 'buddy shard') : x.kind === 'gallery' ? plural(x.amount, 'gallery shard') : x.kind === 'shards' ? plural(x.amount, 'shard') : x.kind === 'gem' ? plural(x.amount, 'gamble gem') : x.kind === 'repair' ? plural(x.amount || 1, 'streak repair token') : x.kind === 'particle' ? plural(x.amount || 1, 'partial particle') : x.kind === 'tokens' ? plural(x.amount, 'token')
   : `${x.mult}× shards for ${plural(x.hours,'hour')}`;
 const DAY_MS = 86400000, HOUR_MS = 3600000;
 const MAX_STORED = 999;   // the most anyone can hold of each currency
@@ -1086,7 +1096,7 @@ function magePower(m){
   if (m.trade) list.push('Once unlocked, even while resting: send friends shards or tokens, or buy them something from their shop', 'Body double bonus: when you and a partner both have her active, tasks timed for 15 minutes or more, then checked off from the timer, earn a free gamble gem');
   return list.join(' · ');
 }
-const currentConfig = () => JSON.parse(JSON.stringify({prices: {gamble: SHARDS_PER_GAMBLE, token: SHARDS_PER_TOKEN}, prizes: GEMBALL,
+const currentConfig = () => JSON.parse(JSON.stringify({rev: 3, prices: {gamble: SHARDS_PER_GAMBLE, token: SHARDS_PER_TOKEN}, prizes: GEMBALL,
   mages: MAGES.map(({power, ...m}) => m), events: EVENTS, presentOdds: PRESENT_ODDS, buddy: BUDDY_PRICES, news: NEWS}));
 // says what's wrong with a set of settings, or '' if they can be used
 function configProblem(c){
@@ -1097,7 +1107,7 @@ function configProblem(c){
     for (const x of c.prizes){
       if (!(typeof x.weight === 'number' && x.weight > 0 && x.weight <= 100)) return 'Every prize needs a chance above 0%.';
       if (x.kind === 'boost'){ if (!whole(x.mult, 2, 100) || !whole(x.hours, 1, 72)) return 'Boosts need 2–100× and 1–72 hours.'; }
-      else if (!['tokens','particle','repair','shards','gem'].includes(x.kind) || !whole(x.amount, 1, 100)) return 'Prize amounts must be 1–100.';
+      else if (!['tokens','particle','repair','shards','gem','buddy','gallery'].includes(x.kind) || !whole(x.amount, 1, 100)) return 'Prize amounts must be 1–100.';
     }
     const total = c.prizes.reduce((sum, x) => sum + x.weight, 0);
     if (Math.abs(total - 100) > .001) return `Gemball chances must add up to 100% (now ${+total.toFixed(3)}%).`;
@@ -1125,6 +1135,10 @@ function configProblem(c){
   } catch(e){ return 'These settings are incomplete.'; }
 }
 function applyConfig(c){
+  if (c?.rev === 2 && Array.isArray(c.prizes)){   // saved while the machine briefly gave out single unlocks and shelf decor
+    c = JSON.parse(JSON.stringify(c));
+    for (const x of c.prizes){ if (x.kind === 'buddy') x.amount = 15; if (x.kind === 'decor') Object.assign(x, {kind: 'buddy', amount: 20}); }
+  }
   if (configProblem(c)) return false;
   c = JSON.parse(JSON.stringify(c));
   EVENTS.splice(0, EVENTS.length, ...c.events); PRESENT_ODDS = c.presentOdds;
@@ -1553,7 +1567,7 @@ function page(){
   const news = festNews(p);
   const bar = previewing ? `<div class="previewbar"><span>Previewing ${esc(EVENTS.find(e => e.id === previewing)?.name || '')}. Nothing is saved.</span><button class="small" data-act="stopPreview">Stop</button></div>` : '';
   let html = bar + `<header class="top ${news.length ? 'hasribbon' : ''}">${ribbonTail(news)}<h1 class="who row"><button class="name ${tab === 'partners' ? 'on' : ''}" data-act="tab" data-id="partners" aria-pressed="${tab === 'partners'}" aria-label="${esc(p.name)}: your profile" title="Your profile" ${spinning?'disabled':''}><b>${gem(g)}<span>${esc(p.name)}</span></b></button>${fireButton(p)}
-      ${go('badges',icon('badges'),'Spell book: trophies and stickers')}${go('history',icon('history'),'History')}${go('setup',icon('settings'),'Settings')}</h1>${streakDrop(p)}
+      ${go('badges',bookIcon(p),'Spell book: trophies and stickers')}${go('history',icon('history'),'History')}${go('setup',icon('settings'),'Settings')}</h1>${streakDrop(p)}
     <div class="hud"><div class="purse">${[['shards', shardIcon(g), p.shards, `${name} shards`], ['tokens', tokenIcon(g), tokenCount(p), `${name} tokens`], ['gems', gambleIcon(), p.gambleGems, 'gamble gems']]
       .map(([id, art, count, label]) => `<button class="cur stat" data-act="peek" data-id="${id}" data-label="${label}" aria-label="${label}: ${count}">${art}<b>${count}</b></button>`).join('')}</div>
       <div class="dials">${dials(p)}</div>${peeked ? `<div class="peek" role="status">${esc(peekText)}</div>` : ''}</div>
@@ -1562,6 +1576,7 @@ function page(){
       ? ({ok: icon('cloud') + ' Synced', syncing: icon('cloud') + ' Syncing…', offline: icon('offline') + ' Offline: changes are saved here and will sync'}[syncState] || icon('warning') + ' Sync problem: ' + esc(authNote))
       : 'Saved on this device only'}</p>`;
   if (!storageOK) html += `<div class="card">${icon('warning')} This browser isn't saving data. Use Settings → Backup before closing.</div>`;
+  if (tab !== 'badges'){ coverTry = {}; coverOnBook = false; }
   if (tab === 'badges') html = openBook(p) + html;   // the book lies over everything, bars included
   else html += ({tasks: viewTasks, gemball: viewGemball, activate: viewActivate, shop: viewRewards,
     partners: viewMe, friends: viewFriends, history: viewHistory, setup: viewSetup, dev: viewDev})[tab](p);
@@ -2112,7 +2127,9 @@ function closeStage(){ $('stage').className = ''; $('stage').innerHTML = ''; }
 function gemball(){
   const p = me();
   if (spinning || p.gambleGems < 1) return;
-  const prize = pickPrize(Math.random(), todaysPrizes());
+  let prize = pickPrize(Math.random(), todaysPrizes()), instead = '';
+  if (prize.kind === 'buddy' && leftToBuy(p) <= (p.buddyShards || 0)){ instead = 'Your buddy already has everything'; prize = {kind: 'shards', amount: prize.amount}; }
+  if (prize.kind === 'gallery' && coverLeft(p) <= (p.galleryShards || 0)){ instead = 'Your cover already has everything'; prize = {kind: 'shards', amount: prize.amount}; }
   const before = clone(state);
   // saved before the animation, so closing the page can't lose or reroll it
   const held = p => prize.kind === 'particle' ? p.particles || 0 : prize.kind === 'tokens' ? tokenCount(p) : prize.kind === 'shards' ? p.shards : prize.kind === 'gem' ? p.gambleGems : 0;
@@ -2148,7 +2165,11 @@ function gemball(){
       spinning = false; message = `You got: ${prizeName(prize)}!`;
       if (session){ state = view(); sync(); }
       render();
-      ask(`<div>${prizeGem(color)}</div>${rush('Dopamine Rush!')}<p>${esc(prizeName(prize))}</p>${full ? `<p class="muted">Storage is full at ${MAX_STORED}, so the extra wasn't kept.</p>` : ''}`, [['Great!', null, true]]);
+      const extra = instead ? `<p class="muted">${instead}, so here are shards instead.</p>`
+        : prize.kind === 'buddy' ? '<p class="muted">Spend them in Build a Buddy.</p>'
+        : prize.kind === 'gallery' ? '<p class="muted">Spend them with the pencil on your gallery cover.</p>' : '';
+      ask(`<div>${prizeGem(color)}</div>${rush('Dopamine Rush!')}<p>${esc(prizeName(prize))}</p>${extra}${full ? `<p class="muted">Storage is full at ${MAX_STORED}, so the extra wasn't kept.</p>` : ''}`,
+        prize.kind === 'buddy' ? [['Later', null], ['Dress up', () => actions.buddyOpen(), true]] : [['Great!', null, true]]);
     }, still ? 50 : 900);
   })(start);
 }
@@ -2743,7 +2764,8 @@ function goodExtras(s){
       && (!p.mage || (!!mageById(p.mage.id) && num(p.mage.from) && num(p.mage.until)))
       && int(p.gemsUsed || 0) && int(p.taps || 0) && Object.values(p.times || {}).every(x => x && num(x.last) && num(x.min) && num(x.max))
       && (!p.buddy || (Array.isArray(p.buddy.own) && p.buddy.own.every(k => typeof k === 'string') && Object.values(p.buddy.wear || {}).every(k => typeof k === 'string')
-      && (p.buddy.favs === undefined || (Array.isArray(p.buddy.favs) && p.buddy.favs.length <= 3 && p.buddy.favs.every(f => f === null || (typeof f === 'object' && Object.values(f).every(k => typeof k === 'string'))))))) && (p.coverBadge === undefined || typeof p.coverBadge === 'string') && Object.values(p.share || {}).every(v => typeof v === 'boolean') && Object.values(p.cover || {}).every(l => Array.isArray(l) && l.length <= 20 && l.every(x => x && typeof x.id === 'string' && num(x.x) && num(x.y) && (x.s === undefined || num(x.s)) && (x.r === undefined || num(x.r)))) && Object.values(p.stickers || {}).every(int) && (!p.fidgetShard || /^\d+-\d+-\d+$/.test(p.fidgetShard)) && Object.values(p.joined || {}).every(j => j && int(j.n) && typeof j.last === 'string')
+      && (p.buddy.favs === undefined || (Array.isArray(p.buddy.favs) && p.buddy.favs.length <= 3 && p.buddy.favs.every(f => f === null || (typeof f === 'object' && Object.values(f).every(k => typeof k === 'string'))))))) && (p.coverBadge === undefined || typeof p.coverBadge === 'string') && int(p.buddyShards || 0) && int(p.galleryShards || 0)
+      && (p.coverOwn === undefined || (Array.isArray(p.coverOwn) && p.coverOwn.every(k => typeof k === 'string'))) && (p.coverLook === undefined || Object.values(p.coverLook).every(k => typeof k === 'string')) && Object.values(p.share || {}).every(v => typeof v === 'boolean') && Object.values(p.cover || {}).every(l => Array.isArray(l) && l.length <= 20 && l.every(x => x && typeof x.id === 'string' && num(x.x) && num(x.y) && (x.s === undefined || num(x.s)) && (x.r === undefined || num(x.r)))) && Object.values(p.stickers || {}).every(int) && (!p.fidgetShard || /^\d+-\d+-\d+$/.test(p.fidgetShard)) && Object.values(p.joined || {}).every(j => j && int(j.n) && typeof j.last === 'string')
       && Object.values(p.badgeDates || {}).every(num) && Object.values(p.decor || {}).every(v => typeof v === 'string')
       && [[p.made, DESIGNS_MAX], [p.gifted, DESIGNS_MAX + WAITING_MAX], [p.archive, ARCHIVE_MAX]].every(([list, max]) => list === undefined || (Array.isArray(list) && list.length <= max && list.every(goodKept)))
       && (p.topTask === undefined || typeof p.topTask === 'string') && (p.board === undefined || typeof p.board === 'boolean')
@@ -3685,7 +3707,7 @@ function coverLine(word, y, biggest){
     <text ${at} fill="#fff6dc" stroke="${NAVY}" stroke-width="6" paint-order="stroke">${esc(word)}</text>`;
 }
 const heart = (x, y, turn) => `<path transform="translate(${x} ${y}) rotate(${turn})" d="M0 7C-12 -1 -7 -11 0 -4C7 -11 12 -1 0 7Z" fill="#ff8fc0" stroke="${NAVY}" stroke-width="2.5" stroke-linejoin="round"/>`;
-const galleryName = p => `<h2 class="booktitle" aria-label="${esc(p.name)}'s Gallery"><svg viewBox="0 0 320 108" aria-hidden="true">
+const galleryName = (p, banner) => `<h2 class="booktitle" aria-label="${esc(p.name)}'s Gallery"><svg viewBox="0 0 320 108" aria-hidden="true">${titleBanner(banner, `${p.name}'s`)}
   ${coverLine(`${p.name}'s`, 46, 44)}${coverLine('Gallery', 92, 44)}${heart(62, 80, -16)}${heart(258, 80, 16)}</svg></h2>`;
 // a badge set into the cover: the birthstone until another earned badge is chosen
 const chosenBadge = p => { const x = p.coverBadge && badgeByKey(p, p.coverBadge); return x && x.got ? x : null; };
@@ -3704,31 +3726,24 @@ function coverBadgeSheet(){
     <div class="badgepick">${choice('', prizeGem(GEMS[p.month][2]), 'Birthstone')}${got.map(b => choice(b.key, badgeArt(b.frame, b.emblem, b.color, b.rainbow), b.name)).join('')}</div>`);
 }
 function coverPage(p, side){
-  const front = side === 'front';
-  return `<div class="cover ${side}" data-side="${side}">
+  const front = side === 'front', look = coverShown(p);
+  return `<div class="cover ${side}" data-side="${side}" style="${coverStyle(look).replace(/"/g, '&quot;')}">
     <i class="guard a"></i><i class="guard b"></i>
-    ${front ? `${galleryName(p)}${coverBadge(p)}` : '<span class="backmark">✦ Gementum ✦</span>'}
+    ${front ? `${galleryName(p, look.banner)}${coverBadge(p)}<i class="dribbon">${ribbonArt(look.ribbon)}</i>` : '<span class="backmark">✦ Gementum ✦</span>'}
     ${placed(p, side).map((x, i) => `<div class="stuck ${peeled === i ? 'picked' : ''}" data-i="${i}" style="left:${x.x}%;top:${x.y}%;--s:${x.s || 1};--r:${x.r || 0}deg" role="button" tabindex="0" aria-label="${esc(stickerTitle(x.id, p))} sticker. Press and hold, then drag to move.">${stickerHtml(x.id, p)}${
       peeled === i ? `<button class="peeloff" data-act="peel" data-id="${i}" aria-label="Take this sticker off">✕</button>` : ''}</div>`).join('')}
-    <button class="addstick" data-act="stickTray" aria-label="Add stickers" title="Add stickers"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4C35 4 44 13 44 24V27L27 44H24C13 44 4 35 4 24S13 4 24 4Z" fill="#f55fb0" stroke="#2d3282" stroke-width="3.5" stroke-linejoin="round"/><path d="M27 44C27 33 33 27 44 27Z" fill="#fff" stroke="#2d3282" stroke-width="3.5" stroke-linejoin="round"/><path d="M21.25 16H26.75V21.25H32V26.75H26.75V32H21.25V26.75H16V21.25H21.25Z" fill="#ffd23d" stroke="#2d3282" stroke-width="3" stroke-linejoin="round"/><path d="M10 20Q12 12 19 9" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg></button></div>`;
+    <button class="addstick" data-act="stickTray" aria-label="Decorate your cover: stickers, colors and more" title="Decorate cover">${PENCIL}</button></div>`;
 }
 const leafHtml = (p, n) => n === 0 || n === BOOK_END ? coverPage(p, n === 0 ? 'front' : 'back')
   : `<div id="bookpage" class="bookpage" data-page="${n}">${n === 1 ? viewBadges(p) : n === 2 ? stickerPage(p) : n === 3 ? viewBuddies(p) : viewRecap(p)}</div>`;
 function openBook(p){
   const cover = bookPage === 0 || bookPage === BOOK_END;
   const names = ['front cover', 'trophies', 'stickers', 'buddies', 'weekly recap', 'back cover'];
-  return `<div id="book" role="dialog" aria-label="Spell book">
-    <div class="bookbar"><nav class="booktabs" aria-label="Jump to a page">${names.slice(1, BOOK_END).map((n, i) => `<button class="${bookPage === i + 1 ? 'on' : ''}" data-act="page" data-id="${i + 1}" aria-label="${n[0].toUpperCase() + n.slice(1)} tab" title="${n[0].toUpperCase() + n.slice(1)}" aria-pressed="${bookPage === i + 1}">${icon(['bookTrophy', 'bookSticker', 'bookBuddy', 'bookRecap'][i])}</button>`).join('')}</nav><button class="flipbook" data-act="tab" data-id="badges" aria-label="Put the book away" title="Put the book away">${icon('badges')}</button></div>
+  return `<div id="book" role="dialog" aria-label="Spell book" style="${bookColors(coverShown(p))}">
+    <div class="bookbar"><nav class="booktabs" aria-label="Jump to a page">${names.slice(1, BOOK_END).map((n, i) => `<button class="${bookPage === i + 1 ? 'on' : ''}" data-act="page" data-id="${i + 1}" aria-label="${n[0].toUpperCase() + n.slice(1)} tab" title="${n[0].toUpperCase() + n.slice(1)}" aria-pressed="${bookPage === i + 1}">${icon(['bookTrophy', 'bookSticker', 'bookBuddy', 'bookRecap'][i])}</button>`).join('')}</nav><button class="flipbook" data-act="tab" data-id="badges" aria-label="Put the book away" title="Put the book away">${bookIcon(p)}</button></div>
     <div class="tome"><div class="leafpage ${cover ? 'iscover' : 'ispaper'}">${leafHtml(p, bookPage)}</div>
     </div>
-    <div class="pagedots">${names.map((n, i) => `<button class="${bookPage === i ? 'on' : ''}" data-act="page" data-id="${i}" aria-label="${n[0].toUpperCase() + n.slice(1)}" aria-pressed="${bookPage === i}"></button>`).join('')}<small>Swipe to turn</small></div></div>`;
-}
-function stickTray(){
-  const p = me(), mine = [...Object.keys(STICKERS), ...[...(p.made || []), ...(p.gifted || []).slice(0, DESIGNS_MAX)].map(x => x.id)].filter(id => stickerCount(p, id) > 0);
-  openSheet('Add stickers', `<h3>Your stickers</h3>${mine.length ? `<p class="muted">Tap one to stick it on, then press and hold to move it.</p><div class="tray">${mine.map(id => {
-    const left = stickerCount(p, id) - onBook(p, id);
-    return `<button data-act="stickOn" data-id="${id}" ${left > 0 ? '' : 'disabled'}>${stickerHtml(id, p)}<small>${left} left</small></button>`;
-  }).join('')}</div>` : '<p>No stickers yet. Tap the gemball machine glass to find some!</p>'}`);
+    <div class="pagedots">${names.map((n, i) => `<button class="${bookPage === i ? 'on' : ''}" data-act="page" data-id="${i}" aria-label="${n[0].toUpperCase() + n.slice(1)}" aria-pressed="${bookPage === i}"></button>`).join('')}<small>Swipe to turn</small></div>${tryBar(p)}</div>`;
 }
 function stickOn(id){
   const p = me(), side = sideOf(), list = placed(p, side), n = list.length;
@@ -4350,6 +4365,16 @@ const BUDDY = {
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const wearing = p => Object.fromEntries(Object.entries(BUDDY).map(([slot, b]) => [slot, has(b.names, p.buddy?.wear?.[slot]) ? p.buddy.wear[slot] : b.free]));
 const priceOf = (slot, key) => BUDDY_PRICES[slot === 'color' && RARE_COLORS.includes(key) ? 'rare' : slot];
+// buddy shards are won from the gemball machine, kept apart from shards, and only buy buddy things.
+// Any beyond what is left to buy become ordinary shards, so a win is never wasted.
+const leftToBuy = p => Object.entries(BUDDY).reduce((n, [slot, b]) => n + Object.keys(b.names).reduce((m, key) => m + (ownsPart(p, slot, key) ? 0 : priceOf(slot, key)), 0), 0);
+const buddyPurse = p => p.shards + (p.buddyShards || 0);
+function cashSpares(p){
+  for (const [key, left] of [['buddyShards', leftToBuy], ['galleryShards', coverLeft]]){
+    const spare = (p[key] || 0) - left(p);
+    if (spare > 0){ p[key] -= spare; p.shards += spare; }
+  }
+}
 const ownsPart = (p, slot, key) => key === BUDDY[slot].free || (p.buddy?.own || []).includes(`${slot}:${key}`);
 
 function buddyEyes(kind, lift = 0){   // the frog's eyes sit higher than everyone else's
@@ -4454,6 +4479,130 @@ function buddyArt(wear, label = ''){
 }
 const buddyLabel = w => `Your buddy: a ${BUDDY.color.names[w.color].toLowerCase()} ${BUDDY.animal.names[w.animal].toLowerCase()}`;
 
+// ----- gallery cover decor -----
+// A color, a pattern, a name banner and a ribbon bookmark. Patterns and banners lie under the stickers, the ribbon over them.
+const COVER_COST = {color: 1, pattern: 2, banner: 3, ribbon: 3};
+const COVER_FREE = {color: 'original', pattern: 'none', banner: 'none', ribbon: 'none'};
+const BANNERS = {
+  none: ['None', ''],
+  scroll: ['Ribbon scroll', '<path d="M2 30H44V96H2L18 63ZM298 30H256V96H298L282 63Z" fill="#d9468f"/><path d="M26 6H274V84H26Z" fill="#ff8fc0"/><path d="M36 16H264M36 74H264" stroke="#fff" stroke-dasharray="7 6" fill="none"/>'],
+  gem: ['Gem plaque', '<path d="M40 2H260L298 50L260 98H40L2 50Z" fill="url(#GOLD)"/><path d="M45 10H255L286 50L255 90H45L14 50Z" fill="#35c6e0"/><path d="M52 19H248L272 50L248 81H52L28 50Z" fill="#a6ecf7"/><path d="M14 50H28M45 10L52 19M255 10L248 19M286 50H272M255 90L248 81M45 90L52 81" fill="none"/>'],
+  plate: ['Nameplate', '<rect x="4" y="3" width="292" height="94" rx="20" fill="url(#GOLD)"/><rect x="16" y="13" width="268" height="74" rx="12" fill="url(#BRUSH)"/><path d="M26 19H274" stroke="#fffbe0" stroke-width="2" fill="none"/><circle cx="12" cy="50" r="3" fill="#fff3b0"/><circle cx="288" cy="50" r="3" fill="#fff3b0"/>'],
+  cloud: ['Cloud', '<path d="M40 90C4 92-6 58 30 48C10 18 70 0 98 18C116-6 184-6 202 18C232-2 292 18 270 48C308 56 296 94 260 90C238 104 196 102 180 92C158 104 128 104 112 92C96 102 58 102 40 90Z" fill="#fff"/>'],
+  washi: ['Washi tape', '<g opacity=".62"><path d="M6 8L18 3L30 9L42 4H296L284 22L298 40L282 58L296 78L284 96H42L30 91L18 97L6 91L18 72L4 50L18 28Z" fill="#fff3a8"/><path d="M24 22H280M24 79H280" stroke="#ff8fc0" stroke-width="7" fill="none"/></g>'],
+  scallop: ['Scallop label', `<path d="M24 12${Array.from({length: 8}, (_, i) => `Q${24 + i * 31.5 + 15.75} -8 ${24 + (i + 1) * 31.5} 12`).join('')}Q300 10 290 32Q312 50 290 68Q300 90 276 88${Array.from({length: 8}, (_, i) => `Q${276 - i * 31.5 - 15.75} 108 ${276 - (i + 1) * 31.5} 88`).join('')}Q0 90 10 68Q-12 50 10 32Q0 10 24 12Z" fill="#c9a3f5"/><rect x="22" y="18" width="256" height="64" rx="28" fill="#efe2ff"/>`]
+};
+const CHARMS = {
+  gem: '<path d="M12 130H32L40 141L22 163L4 141Z" fill="#a06be0" stroke="#2d3282" stroke-width="3" stroke-linejoin="round"/><path d="M13 142L22 134L31 142L22 152Z" fill="#d9b8ff"/>',
+  star: '<path d="M22 126L27 139L41 140L30 149L34 163L22 155L10 163L14 149L3 140L17 139Z" fill="#ffd23d" stroke="#2d3282" stroke-width="3" stroke-linejoin="round"/>',
+  ball: '<circle cx="22" cy="145" r="17" fill="#fff" stroke="#2d3282" stroke-width="3"/><path d="M6 148H38Q36 162 22 162Q8 162 6 148Z" fill="#f55fb0" stroke="#2d3282" stroke-width="3"/><circle cx="16" cy="137" r="4" fill="#4fd882"/><circle cx="27" cy="139" r="4" fill="#ffb300"/>'};
+const RIBBONS = {none: ['None'], gem: ['Gem charm', '#f55fb0', '#ff9ccd'], star: ['Star charm', '#a06be0', '#c9a3f5'], ball: ['Gemball charm', '#35c6e0', '#9be6f3']};
+const COVER_PATTERNS = {none: ['None'], dots: ['Polka dots'], gingham: ['Gingham'], stars: ['Starry']};
+const coverNames = slot => slot === 'color' ? {original: ['Original'], ...Object.fromEntries(Object.entries(BUDDY.color.names).map(([k, n]) => [k, [n]]))}
+  : {pattern: COVER_PATTERNS, banner: BANNERS, ribbon: RIBBONS}[slot];
+const coverTone = key => has(GEM_TONES, key) ? GEM_TONES[key][0] : '#9459d8';
+const ownsCover = (p, slot, key) => key === COVER_FREE[slot] || (p.coverOwn || []).includes(`${slot}:${key}`);
+const coverLook = p => Object.fromEntries(Object.entries(COVER_FREE).map(([slot, free]) => [slot, has(coverNames(slot), p?.coverLook?.[slot]) ? p.coverLook[slot] : free]));
+const coverLeft = p => Object.keys(COVER_COST).reduce((n, slot) => n + Object.keys(coverNames(slot)).filter(k => !ownsCover(p, slot, k)).length * COVER_COST[slot], 0);
+const coverPurse = p => p.shards + (p.galleryShards || 0);
+
+// what is being tried on: {slot: key}. It only reaches the real book after "Try it on my book"
+let coverTry = {}, coverOnBook = false, coverTab = 'stickers';
+const coverShown = p => ({...coverLook(p), ...(coverOnBook ? coverTry : {})});
+const coverCost = (p, items) => Object.entries(items).reduce((n, [slot, key]) => n + (ownsCover(p, slot, key) ? 0 : COVER_COST[slot]), 0);
+
+const rgbOf = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const mixed = (hex, to, f) => '#' + rgbOf(hex).map((v, i) => Math.round(v + (rgbOf(to)[i] - v) * f).toString(16).padStart(2, '0')).join('');
+const isPale = hex => { const [r, g, b] = rgbOf(hex); return r * .299 + g * .587 + b * .114 > 175; };
+// a deeper version of the same gem, for the pocket the badge sits in
+function deeper(hex, L){
+  const [r, g, b] = rgbOf(hex).map(v => v / 255), max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+  const h = !d ? 0 : 60 * (max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4);
+  return `hsl(${h.toFixed(0)} ${Math.round(Math.min(.65, Math.max(.16, d * 1.5)) * 100)}% ${L + (l > .85 ? 22 : l > .78 ? 10 : 0)}%)`;
+}
+// patterns take their ink from the cover color: deeper on pale covers, lighter on rich ones
+function coverPattern(key, base, k = 1){
+  const ink = isPale(base) ? mixed(base, '#2d3282', .22) : mixed(base, '#ffffff', .34);
+  let image = 'none', size = 'auto', pos = '0 0';
+  if (key === 'dots'){ image = `radial-gradient(${ink} ${7 * k}px,transparent ${7.8 * k}px),radial-gradient(${ink} ${7 * k}px,transparent ${7.8 * k}px)`; size = `${48 * k}px ${48 * k}px`; pos = `0 0,${24 * k}px ${24 * k}px`; }
+  if (key === 'gingham'){ image = `linear-gradient(90deg,${ink}80 50%,transparent 50%),linear-gradient(${ink}80 50%,transparent 50%)`; size = `${44 * k}px ${44 * k}px`; }
+  if (key === 'stars'){
+    let seed = 7, out = ''; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 48; i++){ const x = Math.round((i % 6) * 53 + 8 + rnd() * 38), y = Math.round(Math.floor(i / 6) * 75 + 8 + rnd() * 58), r = [4, 6, 9][i % 3];
+      out += `<path d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z" fill="${isPale(base) ? mixed(base, '#2d3282', .35) : i % 4 ? mixed(base, '#fff6c0', .85) : '#ffffff'}"/>`; }
+    image = `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 600" preserveAspectRatio="xMidYMid slice">${out}</svg>`).replace(/'/g, '%27')}')`; size = 'cover'; pos = 'center';
+  }
+  return `background-image:${image};background-size:${size};background-position:${pos}`;
+}
+const coverStyle = (look, k = 1) => `--cv:${coverTone(look.color)};${coverPattern(look.pattern, coverTone(look.color), k)}`;
+// the book's edge, spine, page backs and badge pocket follow the color; the original purple is left as it was
+function bookColors(look){
+  if (look.color === 'original') return '';
+  const c = coverTone(look.color);
+  return `--cbody:${mixed(c, '#000000', .07)};--cspine:${mixed(c, '#000000', .34)};--cedge:${mixed(c, '#000000', .14)};--cback:${c};--ring1:${deeper(c, 40)};--ring2:${deeper(c, 30)};--ring3:${mixed(c, '#ffffff', .25)};--well1:${deeper(c, 36)};--well2:${deeper(c, 20)}`;
+}
+const bookIcon = p => { const look = coverLook(p); return look.color === 'original' ? icon('badges') : icon('badges').replaceAll('#a06be0', coverTone(look.color)); };
+
+// banners are drawn on a 300 x 100 box and stretched around whatever the name needs
+let metals = 0;
+function bannerArt(key, box = 'width="100%" height="100%"'){
+  if (!BANNERS[key]?.[1]) return '';
+  const n = ++metals, grad = (id, stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+  const body = BANNERS[key][1].replace(/<(path|rect)/g, '<$1 vector-effect="non-scaling-stroke"').replace(/#GOLD/g, `#badgegold${n}`).replace(/#BRUSH/g, `#badgebrush${n}`);
+  return `<svg class="banner" viewBox="0 0 300 100" preserveAspectRatio="none" ${box} overflow="visible"><defs>${
+    grad(`badgegold${n}`, [[0, '#fff3b0'], [.18, '#ffc53d'], [.34, '#b9801c'], [.5, '#ffd86b'], [.62, '#fff8d0'], [.78, '#d99a24'], [1, '#ffe48a']])}${
+    grad(`badgebrush${n}`, [[0, '#d99a24'], [.22, '#ffd86b'], [.36, '#fff8d0'], [.52, '#ffc53d'], [.7, '#c68c1f'], [.86, '#ffe48a'], [1, '#d99a24']])}</defs><g stroke="${NAVY}" stroke-width="3" stroke-linejoin="round">${body}</g></svg>`;
+}
+let pen;   // for measuring how wide a name is drawn
+function titleBanner(key, name){
+  if (!BANNERS[key]?.[1]) return '';
+  pen ||= document.createElement('canvas').getContext('2d');
+  const n = [...name].length, size = Math.round(Math.max(22, Math.min(44, 280 / (n * .62))));
+  pen.font = `900 ${size}px ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold','Baloo 2',system-ui,sans-serif`;
+  const half = Math.max(114, Math.min(140, pen.measureText(name).width / 2 + 4)), w = (2 * half + 10) / .76, h = 132;
+  return bannerArt(key, `x="${(160 - w / 2).toFixed(1)}" y="${57 - h / 2}" width="${w.toFixed(1)}" height="${h}"`);
+}
+const ribbonArt = key => !CHARMS[key] ? '' : `<svg viewBox="0 0 44 170" width="100%" height="100%" overflow="visible" aria-hidden="true"><path d="M10 0H34V116L22 104L10 116Z" fill="${RIBBONS[key][1]}" stroke="${NAVY}" stroke-width="3" stroke-linejoin="round"/><path d="M16 2V100" stroke="${RIBBONS[key][2]}" stroke-width="4"/><path d="M22 106V128" stroke="#ffd23d" stroke-width="3"/>${CHARMS[key]}</svg>`;
+
+// --- the decorating window
+function stickerTray(p){
+  const mine = [...Object.keys(STICKERS), ...[...(p.made || []), ...(p.gifted || []).slice(0, DESIGNS_MAX)].map(x => x.id)].filter(id => stickerCount(p, id) > 0);
+  return mine.length ? `<p class="muted">Tap one to stick it on, then press and hold to move it.</p><div class="tray">${mine.map(id => {
+    const left = stickerCount(p, id) - onBook(p, id);
+    return `<button data-act="stickOn" data-id="${id}" ${left > 0 ? '' : 'disabled'}>${stickerHtml(id, p)}<small>${left} left</small></button>`;
+  }).join('')}</div>` : '<p>No stickers yet. Tap the gemball machine glass to find some!</p>';
+}
+function coverMini(p){
+  const look = {...coverLook(p), ...coverTry};
+  return `<div class="covermini" style="${bookColors(look)};${coverStyle(look, .4)}">${galleryName(p, look.banner)}<span class="minibadge"></span><i class="dribbon">${ribbonArt(look.ribbon)}</i></div>`;
+}
+function coverTile(p, slot, key){
+  const name = coverNames(slot)[key][0], look = {...coverLook(p), ...coverTry}, on = look[slot] === key, base = coverTone(look.color);
+  const art = slot === 'color' ? `<span class="chip" style="background:${coverTone(key)}"></span>`
+    : slot === 'pattern' ? `<span class="swab" style="--cv:${base};${coverPattern(key, base, .45).replace(/"/g, '&quot;')}"></span>`
+    : slot === 'banner' ? `<span class="flag">${bannerArt(key)}</span>` : `<span class="tail">${ribbonArt(key)}</span>`;
+  return `<button class="${on ? 'on' : ''}" data-act="coverPick" data-id="${slot}:${key}" aria-pressed="${on}">${art}<small>${name}</small>
+    <em>${ownsCover(p, slot, key) ? (coverLook(p)[slot] === key && !coverTry[slot] ? 'Using' : 'Yours') : `${shardIcon(p.month)}${COVER_COST[slot]}`}</em></button>`;
+}
+function coverSheet(){
+  const p = me(), top = document.querySelector('#sheet .sheetcard')?.scrollTop || 0;
+  const wanted = Object.entries(coverTry), cost = coverCost(p, coverTry), short = cost - coverPurse(p);
+  const label = short > 0 ? `Need ${plural(short, 'more shard')}` : wanted.length > 1 ? `Unlock all ${wanted.length} for ${cost}` : wanted.length ? `Unlock ${coverNames(wanted[0][0])[wanted[0][1]][0]} for ${cost}` : '';
+  openSheet('Decorate cover', `<h3>Decorate your cover</h3>${coverTab === 'stickers' && !wanted.length ? '' : coverMini(p)}
+    ${coverTab === 'stickers' ? '' : `<p class="purseline">${shardIcon(p.month)} ${plural(p.shards, 'shard')}</p>${p.galleryShards > 0 ? `<p class="bonusline">🎁 <b>${plural(p.galleryShards, 'gallery shard')}</b> · used first</p>` : ''}`}
+    ${wanted.length ? `<div class="previewbox"><p><b>Preview mode</b> · not bought yet</p><button class="primary" data-act="coverBuy" ${short > 0 ? 'disabled' : ''}>${label}</button>
+      <button class="small" data-act="coverTryOn">👀 Try it on my book</button><button class="small" data-act="coverClear">Clear preview</button></div>` : ''}
+    <div class="buddytabs">${['stickers', 'color', 'pattern', 'banner', 'ribbon'].map(t => `<button class="${t === coverTab ? 'on' : ''}" data-act="coverTab" data-id="${t}" aria-pressed="${t === coverTab}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
+    ${coverTab === 'stickers' ? stickerTray(p) : `<div class="buddypick">${Object.keys(coverNames(coverTab)).map(k => coverTile(p, coverTab, k)).join('')}</div>`}`);
+  const card = document.querySelector('#sheet .sheetcard'); if (card) card.scrollTop = top;
+}
+// the little bar under the real book while trying things on
+function tryBar(p){
+  if (!coverOnBook) return '';
+  const n = Object.keys(coverTry).length, cost = coverCost(p, coverTry), short = cost - coverPurse(p);
+  return `<div class="trybar"><b>Previewing ${plural(n, 'new item')} · not bought yet</b><div><button class="primary small" data-act="coverBuy" ${short > 0 ? 'disabled' : ''}>${short > 0 ? `Need ${short} more` : `Unlock for ${cost}`}</button><button class="small" data-act="coverEdit">Keep editing</button><button class="small" data-act="coverCancel">Cancel</button></div></div>`;
+}
+
 // the builder: try anything on first, then spend shards to keep it
 // everything being previewed but not bought yet, one pick per category: {slot: key}
 let builderSlot = 'animal', trying = {};
@@ -4464,13 +4613,14 @@ function buddySheet(){
     return `<button class="${on ? 'on' : ''}" data-act="buddyTry" data-id="${builderSlot}:${key}" aria-pressed="${on}">${buddyArt({...shown, [builderSlot]: key})}<small>${b.names[key]}</small>
       <em>${own ? (wear[builderSlot] === key && !trying[builderSlot] ? 'Wearing' : 'Yours') : `${shardIcon(p.month)}${priceOf(builderSlot, key)}`}</em></button>`; };
   const picks = Object.entries(trying), cost = previewCost(), many = picks.length > 1;
-  const buyLabel = () => p.shards < cost ? `Need ${plural(cost - p.shards, 'more shard')}${many ? ' for all' : ''}` : many ? `Unlock all ${picks.length} for ${cost}` : `Unlock ${BUDDY[picks[0][0]].names[picks[0][1]]} for ${cost}`;
+  const buyLabel = () => buddyPurse(p) < cost ? `Need ${plural(cost - buddyPurse(p), 'more shard')}${many ? ' for all' : ''}` : many ? `Unlock all ${picks.length} for ${cost}` : `Unlock ${BUDDY[picks[0][0]].names[picks[0][1]]} for ${cost}`;
   const preview = !picks.length ? '' : `<div class="previewbox"><p><b>Preview mode</b> · not bought yet</p>
-    ${many ? `<div class="previewchips">${picks.map(([slot, key]) => `<button class="small" data-act="buddyBuy" data-id="${slot}" ${p.shards < priceOf(slot, key) ? 'disabled' : ''} aria-label="Unlock only ${BUDDY[slot].names[key]} for ${priceOf(slot, key)}">${BUDDY[slot].names[key]} · ${shardIcon(p.month)}${priceOf(slot, key)}</button>`).join('')}</div><p class="muted">Tap one to buy just that</p>` : ''}
-    <button class="primary" data-act="buddyBuy" ${p.shards < cost ? 'disabled' : ''}>${buyLabel()}</button>
+    ${many ? `<div class="previewchips">${picks.map(([slot, key]) => `<button class="small" data-act="buddyBuy" data-id="${slot}" ${buddyPurse(p) < priceOf(slot, key) ? 'disabled' : ''} aria-label="Unlock only ${BUDDY[slot].names[key]} for ${priceOf(slot, key)}">${BUDDY[slot].names[key]} · ${shardIcon(p.month)}${priceOf(slot, key)}</button>`).join('')}</div><p class="muted">Tap one to buy just that</p>` : ''}
+    <button class="primary" data-act="buddyBuy" ${buddyPurse(p) < cost ? 'disabled' : ''}>${buyLabel()}</button>
     <button class="small" data-act="buddyClear">Clear preview</button></div>`;
   openSheet('Build a Buddy', `<h3>Build a Buddy</h3><div class="buddystage"><div class="buddybig">${buddyArt(shown, buddyLabel(shown))}</div></div>
     <p class="purseline">${shardIcon(p.month)} ${plural(p.shards, 'shard')}</p>
+    ${p.buddyShards > 0 ? `<p class="bonusline">🎁 <b>${plural(p.buddyShards, 'buddy shard')}</b> · used first</p>` : ''}
     ${preview}
     <div class="buddytabs">${Object.entries(BUDDY).map(([slot, x]) => `<button class="${slot === builderSlot ? 'on' : ''}" data-act="buddyTab" data-id="${slot}" aria-pressed="${slot === builderSlot}">${x.title}</button>`).join('')}</div>
     <div class="buddypick">${Object.keys(b.names).map(choice).join('')}</div>`);
@@ -4483,7 +4633,7 @@ function redrawBuilder(focus){
   now.querySelector(`[data-id="${focus}"]`)?.focus({preventScroll: true});
 }
 const buddyCard = p => `<section class="card buddycard">${buddyArt(wearing(p), buddyLabel(wearing(p)))}
-  <div class="grow"><h2>Build a Buddy</h2><button class="primary small" data-act="buddyOpen">Dress up</button></div></section>`;
+  <div class="grow"><h2>Build a Buddy</h2>${p.buddyShards > 0 ? `<p class="muted">${plural(p.buddyShards, 'buddy shard')} to spend!</p>` : ''}<button class="primary small" data-act="buddyOpen">Dress up</button></div></section>`;
 
 // ----- Stopwatch -----
 // times are kept on this device while they run, so closing the app doesn't stop them
@@ -5252,6 +5402,8 @@ const ops = {
     if (x.kind === 'gem') p.gambleGems += x.amount;
     if (x.kind === 'repair') p.repairs = (p.repairs || 0) + (x.amount || 1);
     if (x.kind === 'tokens') p.tokens[p.month] = (p.tokens[p.month] || 0) + x.amount;
+    if (x.kind === 'buddy'){ p.buddyShards = (p.buddyShards || 0) + x.amount; cashSpares(p); }
+    if (x.kind === 'gallery'){ p.galleryShards = (p.galleryShards || 0) + x.amount; cashSpares(p); }
     if (x.kind === 'boost') (p.boosts = p.boosts || []).push({id: o.id, mult: x.mult, hours: x.hours});
     return `got ${prizeName(x)} from the gemball machine`;
   },
@@ -5321,13 +5473,30 @@ const ops = {
     else if (badgeByKey(p, o.arg)?.got) p.coverBadge = o.arg;
     else return false;
   },
+  coverDecor(d, o, p){
+    const items = Object.entries(o.items || {});
+    if (!items.length || !items.every(([slot, key]) => has(COVER_COST, slot) && has(coverNames(slot), key))) return false;
+    const cost = coverCost(p, o.items);
+    if (coverPurse(p) < cost) return false;
+    const won = Math.min(cost, p.galleryShards || 0);   // gallery shards go first
+    if (won) p.galleryShards -= won;
+    p.shards -= cost - won;
+    const own = [...(p.coverOwn || [])];
+    for (const [slot, key] of items) if (!ownsCover(p, slot, key)) own.push(`${slot}:${key}`);
+    p.coverOwn = own; p.coverLook = {...p.coverLook, ...o.items};
+    cashSpares(p);
+    if (cost) return `spent ${plural(cost, 'shard')} decorating their gallery cover`;
+  },
   buddy(d, o, p){
     const [slot, key] = String(o.arg).split(':');
     if (!has(BUDDY, slot) || !has(BUDDY[slot].names, key)) return false;
     const own = p.buddy?.own || [], mine = ownsPart(p, slot, key), price = mine ? 0 : priceOf(slot, key);
-    if (p.shards < price) return false;
-    p.shards -= price;
+    if (buddyPurse(p) < price) return false;
+    const won = Math.min(price, p.buddyShards || 0);   // buddy shards go first
+    if (won) p.buddyShards -= won;
+    p.shards -= price - won;
     p.buddy = {...p.buddy, own: mine ? own : [...own, o.arg], wear: {...p.buddy?.wear, [slot]: key}};
+    cashSpares(p);
     if (price) return `unlocked ${BUDDY[slot].names[key]} for their buddy`;
   },
   favBuddy(d, o, p){
@@ -5624,7 +5793,7 @@ function viewDev(){
   devDraft.buddy ||= {...BUDDY_PRICES}; devDraft.news ||= {...NEWS};
   const d = devDraft;
   const prizes = d.prizes.map((x, i) => `<div class="devrow">
-    <label class="devfield">Prize<select data-dev="prizes.${i}.kind">${[['tokens','Tokens'],['shards','Shards'],['gem','Gamble gems'],['boost','Shard boost'],['particle','Partial particles'],['repair','Streak repair']]
+    <label class="devfield">Prize<select data-dev="prizes.${i}.kind">${[['tokens','Tokens'],['shards','Shards'],['gem','Gamble gems'],['boost','Shard boost'],['particle','Partial particles'],['repair','Streak repair'],['buddy','Buddy shards'],['gallery','Gallery shards']]
       .map(([v, l]) => `<option value="${v}" ${x.kind === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     ${x.kind === 'boost' ? devField(`prizes.${i}.mult`, 'Times (×)', x.mult) + devField(`prizes.${i}.hours`, 'Hours', x.hours) : devField(`prizes.${i}.amount`, 'Amount', x.amount)}
     ${devField(`prizes.${i}.weight`, 'Chance %', x.weight, 'type="number" step="any"')}
@@ -6177,7 +6346,23 @@ const actions = {
   cancelChange(id){ mutate('cancelChange', {arg: id}); },
   approverOpen(id){ approverOpen = approverOpen === id ? '' : id; },
   stickerPick(id){ stickerPick(id); return 'keep'; },
-  stickTray(){ stickTray(); return 'keep'; },
+  stickTray(){ coverTab = 'stickers'; coverTry = {}; const was = coverOnBook; coverOnBook = false; if (was) render(); coverSheet(); return 'keep'; },
+  coverTab(tab){ coverTab = tab; coverSheet(); return 'keep'; },
+  coverPick(id){
+    const [slot, key] = id.split(':');
+    if (ownsCover(me(), slot, key)){ delete coverTry[slot]; if (coverLook(me())[slot] !== key){ mutate('coverDecor', {items: {[slot]: key}}); render(); } }
+    else coverTry[slot] = key;
+    coverSheet(); return 'keep';
+  },
+  coverClear(){ coverTry = {}; coverSheet(); return 'keep'; },
+  coverTryOn(){ closeSheet(); coverOnBook = true; },
+  coverEdit(){ coverOnBook = false; render(); if (coverTab === 'stickers') coverTab = 'color'; coverSheet(); return 'keep'; },
+  coverCancel(){ coverOnBook = false; coverTry = {}; },
+  coverBuy(){
+    const open = !!$('sheet');
+    if (!Object.keys(coverTry).length || !mutate('coverDecor', {items: {...coverTry}})) return 'keep';
+    coverTry = {}; coverOnBook = false; render(); if (open) coverSheet(); toast('Your cover has a new look!'); return 'keep';
+  },
   editFavs(){ editingFavs = !editingFavs; },
   historyMore(){ historyShown += 20; },
   favSave(i){ mutate('favBuddy', {arg: +i}); },
@@ -6197,7 +6382,7 @@ const actions = {
   },
   buddyBuy(only){   // one category from the preview, or everything in it
     const picks = Object.entries(trying).filter(([slot]) => !only || slot === only);
-    if (!picks.length || me().shards < picks.reduce((n, [slot, key]) => n + priceOf(slot, key), 0)) return 'keep';
+    if (!picks.length || buddyPurse(me()) < picks.reduce((n, [slot, key]) => n + priceOf(slot, key), 0)) return 'keep';
     for (const [slot, key] of picks) if (mutate('buddy', {arg: `${slot}:${key}`})) delete trying[slot];
     render(); drawWatch(); redrawBuilder(picks[0].join(':'));
     return 'keep';
