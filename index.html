@@ -910,6 +910,7 @@ nav.bottom button.lit{background:#ffd3ec;border:3px solid #f55fb0;animation:litU
 .stuck.warped>:not(.peeloff){opacity:0}
 .lens{position:absolute;inset:0;z-index:2;pointer-events:none}.stuck.lifted+.lens{z-index:4;filter:drop-shadow(0 10px 8px #0007)}
 .lens .slice{position:absolute;border-radius:50%;overflow:hidden}.lens .stage,.lens .stage>div{position:absolute}.lens .stage>div{inset:0}
+.lens .ghost{height:auto;border-radius:0}
 .lens .shade{filter:brightness(0)}.lens .gloss{filter:brightness(0) invert(1);opacity:.55}
 .lens *{animation-play-state:paused}
 .previewbar{position:fixed;left:10px;right:10px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:10px;align-items:center;justify-content:space-between;background:#ffc53d;color:#2d3282;border:3px solid #2d3282;border-radius:18px;padding:8px 12px;font-weight:700;font-size:.85rem}
@@ -3797,7 +3798,7 @@ function warpSticker(el, L){
 }
 function warpCover(page, W = page?.offsetWidth, H = page?.offsetHeight){
   const cover = page?.querySelector('.cover.front'); if (!cover || !W || !H) return;
-  const L = lensShape(W, H);
+  const L = lensShape(cover.offsetWidth || W - 8, cover.offsetHeight || H - 8);
   cover.querySelectorAll(':scope > .stuck').forEach(el => warpSticker(el, L));
 }
 const warpShown = () => warpCover(document.querySelector('#book .tome > .leafpage:not(.underpage)'));
