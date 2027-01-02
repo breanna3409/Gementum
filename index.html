@@ -929,8 +929,13 @@ nav.bottom button.lit{background:#ffd3ec;border:3px solid #f55fb0;animation:litU
 /* a sticker lying over the cover badge is redrawn in rings, so it bulges over the glass and dips into the dark circle */
 .emopeek{position:fixed;z-index:1000;max-width:min(300px,calc(100vw - 12px));padding:8px 14px;border:3px solid #2d3282;border-radius:16px;background:#fff;color:#2d3282;font-size:20px;font-weight:700;line-height:1.3;overflow-wrap:anywhere;pointer-events:none;box-shadow:0 4px 10px #0005}
 #book.opening *,#book.opening *::before,#book.opening *::after{animation-play-state:paused}
-.glint{position:absolute;overflow:hidden;pointer-events:none}.glint>div{position:absolute;left:0;top:0;transform-origin:0 0}.stuck.lifted>.glint,.stuck.pinching>.glint{display:none}
-.glint i{position:absolute;border-radius:50%;background:linear-gradient(135deg,#0000 10%,#ffffff70 23%,#0000 38%,#0000 70%,#ffffff38 80%,#0000 88%)}
+.stuck.warped>:not(.peeloff){opacity:0}
+.lens{position:absolute;inset:0;z-index:2;pointer-events:none}.stuck.lifted+.lens{z-index:4}
+.lens .slice{position:absolute;border-radius:50%;overflow:hidden}.lens .stage,.lens .stage>div{position:absolute}.lens .stage>div{inset:0}
+.lens .ghost{height:auto;border-radius:0}
+.lens *{animation-play-state:paused}
+.lens.pending{opacity:.01}.lens .light{position:absolute;inset:0;background-repeat:no-repeat}
+.lens .light i{position:absolute;border-radius:50%;background:linear-gradient(135deg,#0000 10%,#ffffff70 23%,#0000 38%,#0000 70%,#ffffff38 80%,#0000 88%)}
 .previewbar{position:fixed;left:10px;right:10px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:10px;align-items:center;justify-content:space-between;background:#ffc53d;color:#2d3282;border:3px solid #2d3282;border-radius:18px;padding:8px 12px;font-weight:700;font-size:.85rem}
 .card.announce,.card.makegood{text-align:center}.card.announce p{overflow-wrap:anywhere}
 #answers{position:fixed;left:12px;right:12px;z-index:9;max-width:440px;margin:0 auto;background:#fff;color:#2d3282;border:4px solid #2d3282;border-radius:24px;box-shadow:0 6px 0 #0004;padding:10px 14px;display:flex;flex-direction:column;gap:8px;align-items:center;animation:answerdrop .45s cubic-bezier(.3,1.5,.5,1) both}
@@ -3835,36 +3840,92 @@ function lensShape(W, H){
   const gold = Math.min(.48 * W, 190, .28 * innerHeight) / 2;
   return {W, H, x: W * .5, y: H * .54, dome: gold - 12, gold, out: gold + 12};
 }
-// Only a soft shine from the badge's glass lies over a sticker. Ring lines drawn on top of one looked like
-// an extra border, and trailed behind it when it was moved (so the shine is also hidden while moving)
-function warpSticker(el, L){
-  let glint = el.querySelector(':scope > .glint');
-  const art = el.querySelector(':scope > :not(.peeloff, .glint)'); if (!art) return;
-  const s = +el.style.getPropertyValue('--s') || 1, r = parseFloat(el.style.getPropertyValue('--r')) || 0;
+// which point of the flat sticker shows at distance r from the middle of the badge
+const bent = (r, {dome, gold}) => r < dome ? r * (1 - .12 * (1 - (r / dome) ** 2)) : r < gold ? r - 1.3 : r;
+// The sticker bends over the badge: a few copies of it, each stretched a little differently, plus one
+// layer of light and shadow. The flat sticker stays showing until the bent one has had time to be
+// drawn, so a slow phone never leaves a gap. (Few copies: many more made stickers blink out.)
+function badgeLight(L){
+  const g = L.gold, d = L.dome, px = n => `${Math.round(n * 100) / 100}px`;
+  const ring = (y, r0, mid, r1, c) => `radial-gradient(circle at ${px(L.x)} ${px(y)}, transparent ${px(r0)}, ${c} ${px(mid)}, transparent ${px(r1)})`;
+  // edge of the glass and lips of the gold step, then the dip round the badge, which sits a little high
+  return [ring(L.y, d - 9, d, d + .5, '#0004'), ring(L.y, d - .5, d + 1.5, d + 5, '#0005'), ring(L.y, g - 3, g - 1, g + .5, '#ffffff80'),
+    ring(L.y - 3, g + 8, g + 9.5, g + 11, '#ffffff4a'), ring(L.y - 3, g + 1, g + 6, g + 9.5, '#0006')].join(',');
+}
+// the outline of a sticker on the cover, so the light falls on the sticker and nowhere else
+function stickerOutline(el, L){
+  const art = el.querySelector(':scope > :not(.peeloff)'), edge = 5;
+  const s = +el.style.getPropertyValue('--s') || 1, turn = (parseFloat(el.style.getPropertyValue('--r')) || 0) * Math.PI / 180;
   const sx = parseFloat(el.style.left) / 100 * L.W, sy = parseFloat(el.style.top) / 100 * L.H;
-  const reach = (el.offsetWidth ? Math.hypot(el.offsetWidth, el.offsetHeight) / 2 : 90) * s;
-  if (Math.hypot(sx - L.x, sy - L.y) >= L.dome + reach){ glint?.remove(); return; }
-  if (!glint){
-    glint = document.createElement('div'); glint.className = 'glint'; glint.setAttribute('aria-hidden', 'true');
-    glint.innerHTML = '<div><i></i></div>';
-    art.after(glint);
+  const w = art.offsetWidth + 2 * edge, h = art.offsetHeight + 2 * edge;
+  const cx = art.offsetLeft - edge + w / 2 - el.offsetWidth / 2, cy = art.offsetTop - edge + h / 2 - el.offsetHeight / 2;
+  const round = getComputedStyle(art).borderRadius, n = parseFloat(round) || 0;
+  const rx = round.includes('%') ? w * n / 100 : Math.min(n + edge, w / 2), ry = round.includes('%') ? h * n / 100 : Math.min(n + edge, h / 2);
+  const points = [];
+  [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([i, j], corner) => {
+    for (let k = 0; k <= 10; k++){
+      const t = (corner + k / 10) * Math.PI / 2;
+      const x = cx + i * (w / 2 - rx) + rx * Math.cos(t), y = cy + j * (h / 2 - ry) + ry * Math.sin(t);
+      points.push(`${(sx + s * (x * Math.cos(turn) - y * Math.sin(turn))).toFixed(1)}px ${(sy + s * (x * Math.sin(turn) + y * Math.cos(turn))).toFixed(1)}px`);
+    }
+  });
+  return `polygon(${points.join(',')})`;
+}
+function warpSticker(el, L){
+  let lens = el.nextElementSibling?.classList.contains('lens') ? el.nextElementSibling : null;
+  const reach = (el.offsetWidth ? Math.hypot(el.offsetWidth, el.offsetHeight) / 2 : 90) * (+el.style.getPropertyValue('--s') || 1);
+  const over = Math.hypot(parseFloat(el.style.left) / 100 * L.W - L.x, parseFloat(el.style.top) / 100 * L.H - L.y) < L.out + reach;
+  if (!over){ el.classList.remove('warped'); lens?.remove(); return; }
+  if (lens){
+    lens.querySelectorAll('.ghost').forEach(g => g.setAttribute('style', el.getAttribute('style')));
+    lens.querySelector('.light').style.clipPath = stickerOutline(el, L);
+    return;
   }
-  const edge = 4, radius = getComputedStyle(art).borderRadius, left = art.offsetLeft - edge, top = art.offsetTop - edge;
-  Object.assign(glint.style, {left: `${left}px`, top: `${top}px`, width: `${art.offsetWidth + 2 * edge}px`, height: `${art.offsetHeight + 2 * edge}px`,
-    borderRadius: radius.includes('%') ? radius : `${(parseFloat(radius) || 0) + edge}px`});
-  // undo the sticker's own turn and size, so the light stays put on the badge while the sticker moves over it
-  const light = glint.firstChild;
-  Object.assign(light.style, {width: `${L.W}px`, height: `${L.H}px`,
-    transform: `translate(${el.offsetWidth / 2 - left}px,${el.offsetHeight / 2 - top}px) scale(${1 / s}) rotate(${-r}deg) translate(${-sx}px,${-sy}px)`});
-  Object.assign(light.firstChild.style, {left: `${L.x - L.dome}px`, top: `${L.y - L.dome}px`, width: `${2 * L.dome}px`, height: `${2 * L.dome}px`});
+  lens = document.createElement('div'); lens.className = 'lens'; lens.setAttribute('aria-hidden', 'true'); lens.inert = true;
+  const ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.setAttribute('style', el.getAttribute('style'));
+  [...el.children].filter(c => !c.matches('.peeloff')).forEach(c => ghost.append(c.cloneNode(true)));
+  const px = n => `${Math.round(n * 100) / 100}px`;
+  const mask = (node, image) => { node.style.webkitMaskImage = node.style.maskImage = image; };
+  // one ring from r0 to r1, showing the sticker stretched by k about the middle of the badge
+  // (or, with a tone, laying light or shadow over it there)
+  const ring = (r0, r1, k, tone, image) => {
+    const left = r1 ? L.x - r1 : 0, top = r1 ? L.y - r1 : 0, at = `${px(L.x - left)} ${px(L.y - top)}`;
+    const slice = document.createElement('div'), stage = document.createElement('div');
+    slice.className = 'slice'; stage.className = 'stage';
+    if (r1) Object.assign(slice.style, {left: px(left), top: px(top), width: px(2 * r1), height: px(2 * r1)});
+    else Object.assign(slice.style, {inset: '0', borderRadius: '0'});
+    if (image) mask(slice, image(at));
+    else if (r0) mask(slice, `radial-gradient(circle at ${at}, transparent ${px(r0 - 1.3)}, #000 ${px(r0 - 1.3)})`);
+    Object.assign(stage.style, {left: px(-left), top: px(-top), width: px(L.W), height: px(L.H), transformOrigin: `${px(L.x)} ${px(L.y)}`, transform: `scale(${k})`});
+    const d = document.createElement('div'); if (tone) d.className = tone; d.append(ghost.cloneNode(true)); stage.append(d);
+    slice.append(stage); lens.append(slice);
+  };
+  ring(L.gold, 0, 1);
+  const rings = (from, to, n) => {
+    for (let i = 0; i < n; i++){
+      const r0 = from + (to - from) * i / n, r1 = from + (to - from) * (i + 1) / n, mid = (r0 + r1) / 2;
+      ring(r0, r1, mid / bent(mid, L));
+    }
+  };
+  rings(L.dome, L.gold, 1);
+  rings(0, L.dome, 4);
+  const light = document.createElement('div'), gleam = document.createElement('i');
+  light.className = 'light'; light.style.backgroundImage = badgeLight(L); light.style.clipPath = stickerOutline(el, L);
+  Object.assign(gleam.style, {left: px(L.x - L.dome), top: px(L.y - L.dome), width: px(2 * L.dome), height: px(2 * L.dome)});
+  light.append(gleam); lens.append(light);
+  lens.classList.add('pending'); el.classList.remove('warped'); el.after(lens);
+  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
+    if (!lens.isConnected) return;
+    lens.classList.remove('pending'); el.classList.add('warped');
+  }, 150)));
 }
 function warpCover(page, W = page?.offsetWidth, H = page?.offsetHeight){
   const cover = page?.querySelector('.cover.front'); if (!cover || !W || !H) return;
   const L = lensShape(cover.offsetWidth || W - 8, cover.offsetHeight || H - 8);
   cover.querySelectorAll(':scope > .stuck').forEach(el => warpSticker(el, L));
 }
-const warpShown = () => warpCover(document.querySelector('#book .tome > .leafpage:not(.underpage)'));
-window.addEventListener('resize', () => { warpShown(); });
+const warpShown = () => { if (!document.querySelector('#book.opening')) warpCover(document.querySelector('#book .tome > .leafpage:not(.underpage)')); };
+window.addEventListener('resize', () => { document.querySelectorAll('#book .lens').forEach(x => x.remove()); warpShown(); });
 // one finger moves a sticker or swipes the page; a second finger pinches a sticker bigger or smaller
 const SIZES = [.5, 2.4];
 const sized = n => Math.round(Math.max(SIZES[0], Math.min(SIZES[1], n)) * 100) / 100;
@@ -3915,7 +3976,6 @@ document.addEventListener('pointermove', e => {
     if (fingers.size < 2) return;
     g.now = sized(g.size * spread() / g.from); g.el.style.setProperty('--s', g.now);
     g.spun = turned(g.start + twist() - g.angle); g.el.style.setProperty('--r', `${g.spun}deg`);
-    g.el.classList.add('pinching');
     warpShown();
   } else if (g.type === 'move'){
     if (!g.moved && Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 6) return;
@@ -4158,7 +4218,7 @@ function turnBook(){
       const moves = parts.map(el => { el.style.opacity = ''; return el.animate([{transform: `translate(${a.width * .3}px,${a.height * -.6}px) scale(.08) rotate(18deg)`, opacity: 0}, {opacity: 1, offset: .2},
         {transform: 'translate(0,0) scale(1.04) rotate(-2deg)', opacity: 1, offset: .65}, {transform: 'translate(0,0) scale(.985) rotate(.6deg)', offset: .84}, {transform: 'none', opacity: 1}],
         {duration: 1500, easing: 'ease-in-out', fill: 'forwards'}); });
-      moves[0].onfinish = () => book.classList.remove('opening');
+      moves[0].onfinish = () => { book.classList.remove('opening'); warpShown(); };
       book.style.backgroundColor = '';
       book.animate([{backgroundColor: '#141a4600'}, {backgroundColor: '#141a46e6'}], {duration: 700});
     };
