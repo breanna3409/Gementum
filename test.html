@@ -658,6 +658,7 @@ body.flying .tail{visibility:hidden}
 #luckyshard{position:fixed;left:0;top:0;width:60px;height:60px;z-index:61;pointer-events:none;filter:drop-shadow(0 0 8px #ffe66d)}
 #luckyshard .coin{width:100%;height:100%}
 body.booked{overflow:hidden}
+body.shattered,body.shattered #scroller{overflow:hidden!important;touch-action:none}
 #book{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;background:#141a46e6;padding:calc(4px + env(safe-area-inset-top)) 8px calc(12px + env(safe-area-inset-bottom))}
 .bookbar{display:flex;justify-content:space-between;align-items:flex-end;width:100%;max-width:460px;margin-inline:auto;box-sizing:border-box;padding:0 4px}
 .bookbar .flipbook{margin-bottom:4px}
@@ -927,12 +928,14 @@ nav.bottom button.lit{background:#ffd3ec;border:3px solid #f55fb0;animation:litU
 #tff{position:absolute;left:50%;top:92px;transform:translateX(-50%);background:#ffc53d;color:#2d3282;border:3px solid #2d3282;border-radius:30px;padding:5px 16px;font-weight:900;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){#tspot,#tspot.on,#tcard,#tguide{animation:none;transition:none}}
 /* a sticker lying over the cover badge is redrawn in rings, so it bulges over the glass and dips into the dark circle */
+.emopeek{position:fixed;z-index:1000;max-width:min(300px,calc(100vw - 12px));padding:8px 14px;border:3px solid #2d3282;border-radius:16px;background:#fff;color:#2d3282;font-size:20px;font-weight:700;line-height:1.3;overflow-wrap:anywhere;pointer-events:none;box-shadow:0 4px 10px #0005}
+#book.opening *,#book.opening *::before,#book.opening *::after{animation-play-state:paused}
 .stuck.warped>:not(.peeloff){opacity:0}
-.lens{position:absolute;inset:0;z-index:2;pointer-events:none}.stuck.lifted+.lens{z-index:4;filter:drop-shadow(0 10px 8px #0007)}
+.lens,.steps{position:absolute;inset:0;z-index:2;pointer-events:none}.stuck.lifted~.steps:is(.stuck.lifted+.steps,.stuck.lifted+.lens+.steps){z-index:4}.stuck.lifted+.lens{z-index:4}
 .lens .slice{position:absolute;border-radius:50%;overflow:hidden}.lens .stage,.lens .stage>div{position:absolute}.lens .stage>div{inset:0}
 .lens .ghost{height:auto;border-radius:0}
-.lens .shade{filter:brightness(0)}.lens .gloss{filter:brightness(0) invert(1);opacity:.55}
 .lens *{animation-play-state:paused}
+.lens .slice~.slice .homeart{filter:none}.lens .light{position:absolute;inset:0;background-repeat:no-repeat}
 .previewbar{position:fixed;left:10px;right:10px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:10px;align-items:center;justify-content:space-between;background:#ffc53d;color:#2d3282;border:3px solid #2d3282;border-radius:18px;padding:8px 12px;font-weight:700;font-size:.85rem}
 .card.announce,.card.makegood{text-align:center}.card.announce p{overflow-wrap:anywhere}
 #answers{position:fixed;left:12px;right:12px;z-index:9;max-width:440px;margin:0 auto;background:#fff;color:#2d3282;border:4px solid #2d3282;border-radius:24px;box-shadow:0 6px 0 #0004;padding:10px 14px;display:flex;flex-direction:column;gap:8px;align-items:center;animation:answerdrop .45s cubic-bezier(.3,1.5,.5,1) both}
@@ -1429,6 +1432,53 @@ function del(act, id, label = 'Delete'){
   return `<button class="small" data-act="${act}" data-id="${id}">${armed === k ? 'Tap to confirm' : label}</button>`;
 }
 
+// While the gallery cover is open it is changed in place rather than replaced, so stickers that haven't
+// changed are never drawn again (drawing them afresh made them flash)
+function redraw(app, html){
+  const book = $('book'), draft = document.createElement('template');
+  if (book && book.parentElement === app && !book.classList.contains('closing') && book.querySelector('.tome > .leafpage.iscover .stuck')){
+    draft.innerHTML = html;
+    const next = draft.content.querySelector('#book');
+    if (next?.parentElement === null || next?.parentNode === draft.content){
+      if (next.querySelector('.tome > .leafpage.iscover')){
+        const all = [...draft.content.childNodes], i = all.indexOf(next);
+        [...app.childNodes].forEach(n => { if (n !== book) n.remove(); });
+        book.before(...all.slice(0, i)); book.after(...all.slice(i + 1));
+        patch(book, next);
+        return;
+      }
+    }
+  }
+  app.innerHTML = html;
+}
+const stickerKey = el => [...['left', 'top'].map(k => parseFloat(el.style[k])), ...['--s', '--r'].map(k => parseFloat(el.style.getPropertyValue(k))),
+  el.querySelector(':scope > :not(.peeloff)')?.textContent, el.querySelector(':scope > :not(.peeloff)')?.className].join('|');
+function patch(old, next){
+  if (old.nodeType !== next.nodeType || old.nodeName !== next.nodeName){ old.replaceWith(next); return; }
+  if (old.nodeType !== 1){ if (old.nodeValue !== next.nodeValue) old.nodeValue = next.nodeValue; return; }
+  const warped = old.classList.contains('warped');
+  for (const a of [...old.attributes]) if (!next.hasAttribute(a.name)) old.removeAttribute(a.name);
+  for (const a of [...next.attributes]) if (old.getAttribute(a.name) !== a.value) old.setAttribute(a.name, a.value);
+  if (warped) old.classList.add('warped');
+  // the bent copies are added by hand, so they are no part of the comparison
+  const mine = [...old.childNodes].filter(n => !n.classList?.contains('lens') && !n.classList?.contains('steps')), want = [...next.childNodes];
+  const drop = n => { if (n.classList?.contains('stuck') && n.nextElementSibling?.classList.contains('lens')) n.nextElementSibling.remove(); n.steps?.remove(); n.remove(); };
+  if (want.some(n => n.classList?.contains('stuck')) || mine.some(n => n.classList?.contains('stuck'))){
+    // stickers are matched by what and where they are, so removing one leaves the others alone
+    const free = mine.filter(n => n.classList?.contains('stuck'));
+    const take = n => { const i = free.findIndex(o => stickerKey(o) === stickerKey(n)); return i < 0 ? null : free.splice(i, 1)[0]; };
+    const pairs = want.filter(n => n.classList?.contains('stuck')).map(n => [n, take(n)]);
+    for (const p of pairs) if (!p[1]) p[1] = free.splice(0, 1)[0] || null;
+    free.forEach(drop);
+    const others = mine.filter(n => !n.classList?.contains('stuck'));
+    want.filter(n => !n.classList?.contains('stuck')).forEach(n => { const o = others.shift(); if (o) patch(o, n); else old.append(n); });
+    others.forEach(drop);
+    for (const [n, o] of pairs) if (o) patch(o, n); else old.append(n);
+    return;
+  }
+  want.forEach((n, i) => { if (mine[i]) patch(mine[i], n); else old.append(n); });
+  mine.slice(want.length).forEach(drop);
+}
 function render(){
   const app = $('app');
   // keep half-typed text when a sync redraws the screen
@@ -1440,7 +1490,7 @@ function render(){
   const owner = app.dataset.owner, before = [...app.querySelectorAll('.dial')].map(d => ({slot: d.dataset.id, box: d.getBoundingClientRect(), ghost: d.cloneNode(true)}));
   const leaf = $('bookpage'), read = leaf && {page: leaf.dataset.page, top: leaf.scrollTop};
   const at = scroller().scrollTop;
-  app.innerHTML = page();
+  redraw(app, page());
   frameScroll(app, at);
   document.body.classList.toggle('booked', !!$('book'));
   if (read && $('bookpage')?.dataset.page === read.page) $('bookpage').scrollTop = read.top;
@@ -2070,6 +2120,7 @@ function gemSprite(color, cut){
 const SPRITES = CUTS.map(cut => BALL_COLORS.map(color => gemSprite(color, cut)));
 function drawBalls(c = $('globe')){
   if (!c) return;
+  c.style.visibility = shattering ? 'hidden' : '';   // a redraw mustn't refill a broken machine
   // draw at the screen's real resolution so the facets stay sharp
   const scale = Math.min(window.devicePixelRatio || 1, 3);
   if (c.width !== 300 * scale) c.width = c.height = 300 * scale;
@@ -3319,14 +3370,37 @@ function nextStyle(now){
 }
 // words get a navy outline unless you pick another; navy words get white so they stay readable
 const wordEdge = w => w.outline || (w.color === '#2d3282' ? '#ffffff' : '#2d3282');
+// our own emoji on a sticker: a canvas would draw the phone's, so each of ours is painted as a picture
+const emoPics = {};
+function emoPic(key){
+  let img = emoPics[key];
+  if (!img){
+    img = emoPics[key] = new Image();
+    img.onload = () => showWords();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="240" height="240">${EMOJI[key]}</svg>`);
+  }
+  return img;
+}
+// the words cut into pieces: one per emoji of ours, and the letters between (one by one for the bouncy looks)
+function wordBits(text, single){
+  const bits = [];
+  for (const ch of emojiSegmenter ? Array.from(emojiSegmenter.segment(text), s => s.segment) : Array.from(text)){
+    const key = emojiKey(ch), emo = Object.prototype.hasOwnProperty.call(EMOJI, key) ? key : null, last = bits[bits.length - 1];
+    if (emo || single || !last || last.emo) bits.push({str: ch, emo});
+    else last.str += ch;
+  }
+  return bits;
+}
 function paintWords(x, w){
   x.clearRect(0, 0, PAD_W, PAD_W);
   const text = w.str.trim(); if (!text) return null;
   const [, font, look] = WORD_STYLES[w.style], navy = '#2d3282';
   x.save(); x.textBaseline = 'middle'; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineCap = 'round';
   let size = w.size; x.font = `${size}px ${font}, cursive`;
-  const wide = x.measureText(text).width; if (!w.free && wide > PAD_W - 24){ size *= (PAD_W - 24) / wide; x.font = `${size}px ${font}, cursive`; }
-  const full = x.measureText(text).width; x.translate(w.x, w.y); x.rotate(w.angle || 0); x.translate(-w.x, -w.y);
+  const bits = wordBits(text, ['bounce','wave','confetti','hearts'].includes(look));
+  const widthOf = b => b.emo ? size * 1.1 : x.measureText(b.str).width, total = () => bits.reduce((n, b) => n + widthOf(b), 0);
+  const wide = total(); if (!w.free && wide > PAD_W - 24){ size *= (PAD_W - 24) / wide; x.font = `${size}px ${font}, cursive`; }
+  const full = total(); x.translate(w.x, w.y); x.rotate(w.angle || 0); x.translate(-w.x, -w.y);
   const halo = wordEdge(w);
   const draw = (str, dx, dy, color) => {
     const edge = (line, ink) => { x.lineWidth = line; x.strokeStyle = ink; x.strokeText(str, dx, dy); };
@@ -3335,22 +3409,27 @@ function paintWords(x, w){
     else edge(size * .2, halo);
     x.fillStyle = color; x.fillText(str, dx, dy);
   };
+  const put = (b, dx, dy, color) => {
+    if (!b.emo) return draw(b.str, dx, dy, color);
+    const img = emoPic(b.emo), s = size * 1.1;
+    if (img.complete && img.naturalWidth) x.drawImage(img, dx - s / 2, dy - s / 2, s, s);
+  };
   const mark = (path, cx, cy, r, color) => {
     x.save(); x.translate(cx, cy); x.scale(r / 10, r / 10); const p = new Path2D(path);
     x.lineWidth = 4; x.strokeStyle = halo; x.stroke(p); x.fillStyle = color; x.fill(p); x.restore();
   };
   if (['bounce','wave','confetti','hearts'].includes(look)){
-    const letters = Array.from(text); let used = '';
-    letters.forEach((ch, i) => {
-      const before = x.measureText(used).width, mine = x.measureText(used + ch).width - before; used += ch;
-      const cx = w.x - full / 2 + before + mine / 2;
+    let used = 0;
+    bits.forEach((bit, i) => {
+      const mine = widthOf(bit), cx = w.x - full / 2 + used + mine / 2; used += mine;
       const up = look === 'wave' ? Math.sin(i * .9) * size * .16 : look === 'bounce' ? (i % 2 ? size * .1 : -size * .1) : 0;
       x.save(); x.translate(cx, w.y + up); if (look === 'bounce') x.rotate(i % 2 ? .14 : -.14); if (look === 'wave') x.rotate(Math.cos(i * .9) * .12);
-      draw(ch, 0, 0, look === 'confetti' ? ['#ff5d6c','#ffa23d','#4fcf9a','#3fc7f0','#c56cf0','#ff8fb1'][i % 6] : w.color); x.restore();
-      if (look === 'hearts' && i % 3 === 1 && ch !== ' ') mark('M0 8C-12 0 -8 -10 0 -4C8 -10 12 0 0 8Z', cx, w.y - size * .72, size * .15, '#ff8fb1');
+      put(bit, 0, 0, look === 'confetti' ? ['#ff5d6c','#ffa23d','#4fcf9a','#3fc7f0','#c56cf0','#ff8fb1'][i % 6] : w.color); x.restore();
+      if (look === 'hearts' && i % 3 === 1 && !bit.emo && bit.str !== ' ') mark('M0 8C-12 0 -8 -10 0 -4C8 -10 12 0 0 8Z', cx, w.y - size * .72, size * .15, '#ff8fb1');
     });
   } else {
-    draw(text, w.x, w.y, w.color);
+    let used = 0;
+    for (const bit of bits){ const mine = widthOf(bit); put(bit, w.x - full / 2 + used + mine / 2, w.y, w.color); used += mine; }
     if (look === 'sparkle') for (const [dx, dy, r] of [[-full / 2 - 2, -size * .5, .22], [full / 2 + 2, size * .42, .18], [full / 2 - 4, -size * .6, .13]])
       mark('M0 -10Q1 -2 10 0Q1 2 0 10Q-1 2 -10 0Q-1 -2 0 -10Z', Math.max(10, Math.min(PAD_W - 10, w.x + dx)), w.y + dy, size * r, '#ffe066');
   }
@@ -3658,6 +3737,7 @@ function flyShard(art){
 function breakGlass(art){
   const canvas = art.querySelector('canvas'), box = canvas.getBoundingClientRect(), calm = calmPlease();
   shattering = true; $('slap')?.remove();
+  document.body.classList.add('shattered');   // the cracks and spilled gems stay put, so the page must too
   const el = document.createElement('div'); el.id = 'shatter'; el.setAttribute('aria-hidden', 'true');
   const size = box.width / 7, cx = box.left + box.width / 2, cy = box.top + box.height / 2;
   el.innerHTML = `<svg class="cracks" viewBox="0 0 100 100" style="left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px">
@@ -3667,7 +3747,8 @@ function breakGlass(art){
   document.body.append(el);
   const finish = () => {
     if (!el.isConnected) return;
-    el.remove(); shattering = false; canvas.style.visibility = '';
+    el.remove(); shattering = false; document.body.classList.remove('shattered');
+    canvas.style.visibility = ''; const now = $('globe'); if (now) now.style.visibility = '';
     if (tab === 'gemball'){ popSticker('kidding'); } else maybeCelebrate();
   };
   if (calm){ setTimeout(finish, 900); return; }
@@ -3687,7 +3768,7 @@ function breakGlass(art){
     setTimeout(finish, 1400);
   }, 1900);
 }
-function dropShatter(){ if ($('shatter')){ $('shatter').remove(); shattering = false; } $('slap')?.remove(); }
+function dropShatter(){ if ($('shatter')){ $('shatter').remove(); shattering = false; document.body.classList.remove('shattered'); } $('slap')?.remove(); }
 
 document.addEventListener('pointerdown', e => {
   const art = e.target.closest?.('#app .art'); if (art) tapGlass(art, e.clientX, e.clientY);
@@ -3810,14 +3891,64 @@ function lensShape(W, H){
   return {W, H, x: W * .5, y: H * .54, dome: gold - 12, gold, out: gold + 12};
 }
 // which point of the flat sticker shows at distance r from the middle of the badge
-const bent = (r, {dome, gold}) => r < dome ? r * (1 - .12 * (1 - (r / dome) ** 2)) : r < gold ? r - 1.3 : r;
+const bent = (r, {dome}) => r < dome ? r * (1 - .08 * (1 - (r / dome) ** 2)) : r;
+// The sticker bends over the badge: a few copies of it, each stretched a little differently, plus one
+// layer of light and shadow. The flat sticker stays showing until the bent one has had time to be
+// drawn, so a slow phone never leaves a gap. (Few copies: many more made stickers blink out.)
+function badgeLight(L){
+  const g = L.gold, d = L.dome, px = n => `${Math.round(n * 100) / 100}px`;
+  const at = (x, y) => `radial-gradient(circle at ${px(x)} ${px(y)}, `;
+  return [
+    // the gold border: a small step up, shown by one fine highlight on its edge
+    `${at(L.x, L.y)}transparent ${px(g - 2.5)}, #ffffffa0 ${px(g - .5)}, transparent ${px(g + .5)})`,
+    // the dark purple circle: an indent, one soft shadow (it sits a little high)
+    `${at(L.x, L.y - 3)}transparent ${px(g)}, #0005 ${px(g + 5)}, transparent ${px(g + 11)})`,
+    // the glass: a dome, lit from the top left and gently darker towards its edge
+    `${at(L.x - d * .38, L.y - d * .42)}#ffffff66 0, #ffffff22 ${px(d * .3)}, transparent ${px(d * .6)})`,
+    `${at(L.x, L.y)}transparent ${px(d * .6)}, #0000001f ${px(d * .85)}, #00000038 ${px(d - 1)}, transparent ${px(d + 1.5)})`
+  ].join(',');
+}
+// the outline of a sticker on the cover, so the light falls on the sticker and nowhere else
+function stickerOutline(el, L, edge = 5){
+  const art = el.querySelector(':scope > :not(.peeloff)');
+  const s = +el.style.getPropertyValue('--s') || 1, turn = (parseFloat(el.style.getPropertyValue('--r')) || 0) * Math.PI / 180;
+  const sx = parseFloat(el.style.left) / 100 * L.W, sy = parseFloat(el.style.top) / 100 * L.H;
+  let w = art.offsetWidth + 2 * edge, h = art.offsetHeight + 2 * edge;
+  let cx = art.offsetLeft - edge + w / 2 - el.offsetWidth / 2, cy = art.offsetTop - edge + h / 2 - el.offsetHeight / 2;
+  const round = getComputedStyle(art).borderRadius, n = parseFloat(round) || 0;
+  let rx = round.includes('%') ? w * n / 100 : Math.min(n + edge, w / 2), ry = round.includes('%') ? h * n / 100 : Math.min(n + edge, h / 2);
+  // a homemade sticker is a drawing inside a square box: follow the drawing's own rim
+  const rim = art.querySelector('svg.design > :last-child');
+  if (rim){
+    const k = art.offsetWidth / 100, box = rim.getBBox(), line = 1.5;
+    w = (box.width + 2 * line) * k; h = (box.height + 2 * line) * k;
+    rx = ry = rim.tagName === 'circle' ? w / 2 : ((parseFloat(rim.getAttribute('rx')) || 0) + line) * k;
+    cx = art.offsetLeft + (box.x + box.width / 2) * k - el.offsetWidth / 2; cy = art.offsetTop + (box.y + box.height / 2) * k - el.offsetHeight / 2;
+  }
+  const points = [];
+  [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([i, j], corner) => {
+    for (let k = 0; k <= 10; k++){
+      const t = (corner + k / 10) * Math.PI / 2;
+      const x = cx + i * (w / 2 - rx) + rx * Math.cos(t), y = cy + j * (h / 2 - ry) + ry * Math.sin(t);
+      points.push(`${(sx + s * (x * Math.cos(turn) - y * Math.sin(turn))).toFixed(1)}px ${(sy + s * (x * Math.sin(turn) + y * Math.cos(turn))).toFixed(1)}px`);
+    }
+  });
+  return `polygon(${points.join(',')})`;
+}
 function warpSticker(el, L){
   let lens = el.nextElementSibling?.classList.contains('lens') ? el.nextElementSibling : null;
   const reach = (el.offsetWidth ? Math.hypot(el.offsetWidth, el.offsetHeight) / 2 : 90) * (+el.style.getPropertyValue('--s') || 1);
   const over = Math.hypot(parseFloat(el.style.left) / 100 * L.W - L.x, parseFloat(el.style.top) / 100 * L.H - L.y) < L.out + reach;
-  el.classList.toggle('warped', over);
-  if (!over){ lens?.remove(); return; }
-  if (lens){ lens.querySelectorAll('.ghost').forEach(g => g.setAttribute('style', el.getAttribute('style'))); return; }
+  if (!over){ el.classList.remove('warped'); lens?.remove(); return; }
+  const art = el.querySelector(':scope > :not(.peeloff)'), kind = `${art.className}|${art.textContent}|${art.querySelector('image')?.getAttribute('href')?.slice(-40) || ''}`;
+  if (lens && lens.dataset.kind !== kind){ lens.remove(); lens = null; }
+  if (lens){
+    const style = el.getAttribute('style'), outline = stickerOutline(el, L), light = lens.querySelector('.light');
+    lens.querySelectorAll('.ghost').forEach(g => { if (g.getAttribute('style') !== style) g.setAttribute('style', style); });
+    if (light.style.clipPath !== outline) light.style.clipPath = outline;
+    if (!lens.classList.contains('pending')) el.classList.add('warped');
+    return;
+  }
   lens = document.createElement('div'); lens.className = 'lens'; lens.setAttribute('aria-hidden', 'true'); lens.inert = true;
   const ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.setAttribute('style', el.getAttribute('style'));
   [...el.children].filter(c => !c.matches('.peeloff')).forEach(c => ghost.append(c.cloneNode(true)));
@@ -3837,35 +3968,56 @@ function warpSticker(el, L){
     const d = document.createElement('div'); if (tone) d.className = tone; d.append(ghost.cloneNode(true)); stage.append(d);
     slice.append(stage); lens.append(slice);
   };
-  ring(L.gold, 0, 1);
+  ring(L.dome, 0, 1);
   const rings = (from, to, n) => {
     for (let i = 0; i < n; i++){
-      const r0 = from + (to - from) * i / n, r1 = from + (to - from) * (i + 1) / n, mid = (r0 + r1) / 2;
+      // narrower towards the edge, where the curve is steepest, so no step shows more than the others
+      const r0 = from + (to - from) * Math.cbrt(i / n), r1 = from + (to - from) * Math.cbrt((i + 1) / n), mid = (r0 + r1) / 2;
       ring(r0, r1, mid / bent(mid, L));
     }
   };
-  rings(L.dome, L.gold, 1);
-  rings(0, L.dome, 14);
-  // light from the top left: shadow down in the purple circle, bright lips on the gold step, a gleam on the glass
-  const band = (r0, mid, r1, c) => at => `radial-gradient(circle at ${at}, transparent ${px(r0)}, ${c} ${px(mid)}, transparent ${px(r1)})`;
-  const g = L.gold, d = L.dome;
-  // the dip is the dark purple shadow round the badge, which sits a little high: one soft shadow, nothing bent
-  const R = g + 12, dip = (r0, mid, r1, c) => () => `radial-gradient(circle at ${px(R)} ${px(R - 3)}, transparent ${px(r0)}, ${c} ${px(mid)}, transparent ${px(r1)})`;
-  ring(0, R, 1, 'shade', dip(g + 1, g + 6, g + 9.5, '#0006'));
-  ring(0, R, 1, 'gloss', dip(g + 8, g + 9.5, g + 11, '#0008'));
-  ring(g - 3, g, 1, 'gloss', band(g - 3, g - 1, g + .5, '#000e'));
-  ring(d, g, 1, 'shade', band(d - .5, d + 1.5, d + 5, '#0005'));
-  ring(0, d, 1, 'shade', band(d - 9, d, d + .5, '#0004'));
-  ring(0, d, 1, 'gloss', () => 'linear-gradient(135deg, transparent 10%, #000c 23%, transparent 38%, transparent 70%, #0006 80%, transparent 88%)');
-  el.after(lens);
+  rings(0, L.dome, 8);
+  const light = document.createElement('div');
+  light.className = 'light'; light.style.backgroundImage = badgeLight(L); light.style.clipPath = stickerOutline(el, L);
+  lens.append(light);
+  lens.classList.add('pending'); lens.dataset.kind = kind; el.classList.remove('warped'); el.after(lens);
+  const settle = () => { if (lens.isConnected){ lens.classList.remove('pending'); el.classList.add('warped'); } };
+  // while the book is still being drawn out of sight there is nothing to wait for
+  if (el.closest('#book.opening')) settle();
+  else requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(settle, 150)));
 }
 function warpCover(page, W = page?.offsetWidth, H = page?.offsetHeight){
   const cover = page?.querySelector('.cover.front'); if (!cover || !W || !H) return;
   const L = lensShape(cover.offsetWidth || W - 8, cover.offsetHeight || H - 8);
-  cover.querySelectorAll(':scope > .stuck').forEach(el => warpSticker(el, L));
+  cover.querySelectorAll(':scope > .stuck').forEach(el => { warpSticker(el, L); stepSticker(el, cover); });
+}
+// A sticker laid over a nameplate or gem plaque climbs two small steps: its outer edge, then the
+// inner one. The sticker isn't reshaped, only lit: bright on the edge facing the light, shaded below
+const STEP_EDGES = {
+  plate: ['<rect x="4" y="3" width="292" height="94" rx="20"/>', '<rect x="16" y="13" width="268" height="74" rx="12"/>'],
+  gem: ['<path d="M40 2H260L298 50L260 98H40L2 50Z"/>', '<path d="M45 10H255L286 50L255 90H45L14 50Z"/>']};
+function stepSticker(el, cover){
+  const drop = () => { el.steps?.remove(); el.steps = null; };
+  const edges = STEP_EDGES[coverShown(me()).banner], plate = cover.querySelector('.booktitle svg.banner'), title = plate?.ownerSVGElement;
+  if (!edges || !title) return drop();
+  const W = cover.offsetWidth, H = cover.offsetHeight, at = cover.getBoundingClientRect(), t = title.getBoundingClientRect(), k = W / (at.width || W), u = t.width * k / 320;
+  const box = {x: (t.left - at.left) * k + plate.x.baseVal.value * u, y: (t.top - at.top) * k + plate.y.baseVal.value * u, w: plate.width.baseVal.value * u, h: plate.height.baseVal.value * u};
+  const s = +el.style.getPropertyValue('--s') || 1, reach = (el.offsetWidth ? Math.hypot(el.offsetWidth, el.offsetHeight) / 2 : 90) * s;
+  const sx = parseFloat(el.style.left) / 100 * W, sy = parseFloat(el.style.top) / 100 * H;
+  if (Math.hypot(sx - Math.max(box.x, Math.min(sx, box.x + box.w)), sy - Math.max(box.y, Math.min(sy, box.y + box.h))) >= reach) return drop();
+  let light = el.steps;
+  if (!light){
+    light = el.steps = document.createElement('div'); light.className = 'steps'; light.setAttribute('aria-hidden', 'true');
+    (el.nextElementSibling?.classList.contains('lens') ? el.nextElementSibling : el).after(light);
+  }
+  const line = (shape, color, width, dx, dy) => `<g transform="translate(${dx} ${dy})" stroke="${color}" stroke-width="${width}">${shape.replace('/>', ' vector-effect="non-scaling-stroke"/>')}</g>`;
+  const html = `<svg viewBox="0 0 300 100" preserveAspectRatio="none" overflow="visible" fill="none" stroke-linejoin="round" style="position:absolute;left:${box.x.toFixed(1)}px;top:${box.y.toFixed(1)}px;width:${box.w.toFixed(1)}px;height:${box.h.toFixed(1)}px">${
+    edges.map(e => line(e, '#2d328214', 7, 1, 3) + line(e, '#2d328240', 2, .8, 1.6) + line(e, '#ffffff80', 1.5, -.5, -.9)).join('')}</svg>`;
+  if (light.dataset.html !== html){ light.innerHTML = html; light.dataset.html = html; }
+  light.style.clipPath = stickerOutline(el, {W, H}, 3);
 }
 const warpShown = () => warpCover(document.querySelector('#book .tome > .leafpage:not(.underpage)'));
-window.addEventListener('resize', () => { document.querySelectorAll('#book .lens').forEach(x => x.remove()); warpShown(); });
+window.addEventListener('resize', () => { document.querySelectorAll('#book .lens, #book .steps').forEach(x => x.remove()); warpShown(); });
 // one finger moves a sticker or swipes the page; a second finger pinches a sticker bigger or smaller
 const SIZES = [.5, 2.4];
 const sized = n => Math.round(Math.max(SIZES[0], Math.min(SIZES[1], n)) * 100) / 100;
@@ -3874,10 +4026,17 @@ const WOBBLE = 18;   // a resting fingertip rolls about; less than this still co
 const fingers = new Map();
 let holding = 0;
 let gesture = null, swallowClick = false;
-const changeSticker = (i, change) => {
-  const p = me(), side = sideOf();
-  mutate('cover', {side, list: placed(p, side).map((x, n) => n === i ? {...x, ...change} : x)});
+const changeSticker = (i, change, top) => {
+  const p = me(), side = sideOf(), list = placed(p, side).map((x, n) => n === i ? {...x, ...change} : x);
+  if (top && list[i]) list.push(...list.splice(i, 1));
+  mutate('cover', {side, list});
 };
+// on screen too: it moves (with its bent copy) after the other stickers
+function raise(el){
+  const pile = el.parentElement.querySelectorAll(':scope > .stuck, :scope > .lens, :scope > .steps'), last = pile[pile.length - 1];
+  const mine = [el, el.nextElementSibling?.classList.contains('lens') ? el.nextElementSibling : null, el.steps?.parentNode ? el.steps : null].filter(Boolean);
+  if (!mine.includes(last)) last.after(...mine);
+}
 const turned = n => Math.round(((n % 360 + 540) % 360 - 180) * 10) / 10;   // kept within half a turn either way
 const twist = () => { const [a, b] = [...fingers.values()]; return Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI; };
 const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
@@ -3892,6 +4051,7 @@ document.addEventListener('pointerdown', e => {
   if (fingers.size === 2){
     const target = gesture?.el || el; if (!target || !page.querySelector('.cover')) return;
     page.style.transform = '';
+    raise(target);
     gesture = {type: 'pinch', el: target, i: +target.dataset.i, from: spread(), size: +target.style.getPropertyValue('--s') || 1, angle: twist(), start: parseFloat(target.style.getPropertyValue('--r')) || 0};
     target.classList.add('lifted'); swallowClick = true;
   } else {
@@ -3903,7 +4063,7 @@ document.addEventListener('pointerdown', e => {
       if (gesture !== g || !el.isConnected) return;
       const cover = el.parentElement.getBoundingClientRect(), at = el.getBoundingClientRect();
       gesture = {type: 'move', el, cover, i: +el.dataset.i, dx: g.x0 - at.left - at.width / 2, dy: g.y0 - at.top - at.height / 2, x0: g.x0, y0: g.y0, moved: false};
-      el.classList.add('lifted'); swallowClick = true;
+      raise(el); el.classList.add('lifted'); swallowClick = true;
       navigator.vibrate?.(15);
     }, HOLD);
   }
@@ -3944,9 +4104,9 @@ document.addEventListener('pointermove', e => {
 function liftFinger(e){
   if (!fingers.delete(e.pointerId) || !gesture) return;
   const g = gesture; gesture = null; clearTimeout(holding);
-  if (g.type === 'pinch'){ if (g.now) changeSticker(g.i, {s: g.now, r: g.spun}); peeled = null; render(); return; }
+  if (g.type === 'pinch'){ changeSticker(g.i, g.now ? {s: g.now, r: g.spun} : {}, true); peeled = null; render(); return; }
   if (g.type === 'move'){
-    if (g.moved){ peeled = null; changeSticker(g.i, {x: g.x, y: g.y}); }
+    peeled = null; changeSticker(g.i, g.moved ? {x: g.x, y: g.y} : {}, true);
     render(); return;
   }
   if (g.tap && e.type === 'pointerup'){ peeled = peeled === +g.el.dataset.i ? null : +g.el.dataset.i; render(); return; }
@@ -4143,19 +4303,30 @@ function turnBook(){
   const move = bookMove; bookMove = null;
   if (!move || tab !== 'badges' || calmPlease()) return;
   if (move === 'open'){
-    // the tabs swing round the book's middle, by the book's own measure, so the two arrive as one piece
-    const tome = document.querySelector('#book .tome'), tabs = document.querySelector('#book .booktabs');
-    if (tome && tabs){
-      const a = tome.getBoundingClientRect(), b = tabs.getBoundingClientRect();
-      tabs.style.transformOrigin = `${a.left + a.width / 2 - b.left}px ${a.top + a.height / 2 - b.top}px`;
-      for (const el of [tome, tabs]) el.animate([{transform: `translate(${a.width * .3}px,${a.height * -.6}px) scale(.08) rotate(18deg)`, opacity: 0},
+    // The book is drawn once at full size, out of sight, and only then set moving, with its shimmers
+    // held still. That way the phone has nothing new to draw on the way, so it doesn't freeze and hop
+    const book = $('book'), tome = book?.querySelector('.tome'), tabs = book?.querySelector('.booktabs');
+    if (!tome || !tabs) return;
+    const parts = [tome, tabs];
+    book.classList.add('opening'); book.style.backgroundColor = '#141a4600';
+    for (const el of parts){ el.style.willChange = 'transform'; el.style.opacity = '.01'; }
+    const fly = () => {
+      if (!book.isConnected || book.classList.contains('closing')) return;
+      // the tabs swing round the book's middle, by the book's own measure, so the two arrive as one piece
+      const a = tome.getBoundingClientRect(), t = tabs.getBoundingClientRect();
+      tabs.style.transformOrigin = `${a.left + a.width / 2 - t.left}px ${a.top + a.height / 2 - t.top}px`;
+      const moves = parts.map(el => { el.style.opacity = ''; return el.animate([{transform: `translate(${a.width * .3}px,${a.height * -.6}px) scale(.08) rotate(18deg)`, opacity: 0}, {opacity: 1, offset: .2},
         {transform: 'translate(0,0) scale(1.04) rotate(-2deg)', opacity: 1, offset: .65}, {transform: 'translate(0,0) scale(.985) rotate(.6deg)', offset: .84}, {transform: 'none', opacity: 1}],
-        {duration: 1500, easing: 'ease-in-out', fill: 'forwards'});
-    }
-    document.querySelector('#book')?.animate([{backgroundColor: '#141a4600'}, {backgroundColor: '#141a46e6'}], {duration: 700});
+        {duration: 1500, easing: 'ease-in-out', fill: 'forwards'}); });
+      moves[0].onfinish = () => { book.classList.remove('opening'); };
+      book.style.backgroundColor = '';
+      book.animate([{backgroundColor: '#141a4600'}, {backgroundColor: '#141a46e6'}], {duration: 700});
+    };
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(fly, 220)));
     return;
   }
 }
+
 // the closed book shrinks back into its icon. It is the book already on screen that moves, so
 // nothing has to be drawn again; the page underneath takes over once it has gone
 function putAway(done){
@@ -7308,29 +7479,49 @@ if (emojiSegmenter){
   emojify(document.body);
 }
 
+// text boxes show the phone's emoji, so a little bubble shows what ours will look like while you type
+let peekField = null;
+const peek = document.createElement('div'); peek.className = 'emopeek'; peek.hidden = true; peek.setAttribute('aria-hidden', 'true');
+document.body.append(peek);
+function showPeek(){
+  const f = peekField, ours = f && f.isConnected && emojiSegmenter &&
+    Array.from(emojiSegmenter.segment(f.value), x => emojiKey(x.segment)).some(k => Object.prototype.hasOwnProperty.call(EMOJI, k));
+  peek.hidden = !ours; if (!ours){ peek.textContent = ''; return; }
+  peek.textContent = f.value;
+  const box = f.getBoundingClientRect(), tall = peek.offsetHeight;
+  Object.assign(peek.style, {left: `${Math.max(6, Math.min(box.left, innerWidth - peek.offsetWidth - 6))}px`,
+    top: `${box.top - tall - 8 > 4 ? box.top - tall - 8 : box.bottom + 8}px`});
+}
+const peekable = el => el?.matches?.('input:not([type]), input[type=text], input[type=search], textarea') && !el.matches('[data-pad=words]');
+document.addEventListener('focusin', e => { peekField = peekable(e.target) ? e.target : null; showPeek(); });
+document.addEventListener('focusout', () => { peekField = null; showPeek(); });
+document.addEventListener('input', e => { if (peekable(e.target)){ peekField = e.target; showPeek(); } });
+document.addEventListener('submit', () => setTimeout(showPeek), true);
+document.addEventListener('scroll', () => { if (!peek.hidden) showPeek(); }, true);
+window.addEventListener('resize', () => { if (!peek.hidden) showPeek(); });
+new MutationObserver(() => { if (peekField && !peekField.isConnected){ peekField = null; showPeek(); } }).observe(document.body, {childList: true, subtree: true});
+
 // ----- test page only -----
 window.NO_TOUR = true;
 EVENTS.forEach(e => e.off = true);   // no holiday pop-ups in the way
-function practice(lapsed){
+function practice(){
   try { Object.keys(localStorage).filter(k => k.startsWith('gemTest.')).forEach(k => localStorage.removeItem(k)); } catch(e){}
   Object.keys(tapStore).forEach(k => delete tapStore[k]);
-  const now = Date.now(), today = dayKey(), me_ = {id: 'practice', name: 'Tester', month: (new Date().getMonth() + 6) % 12, day: 1, shards: 5, gambleGems: 0, particles: 0, tokens: {},
-    days: {[today]: 1, [shiftDay(today, -1)]: 1}, stickers: lapsed ? {[Object.keys(STICKERS)[0]]: 1} : {}};
-  if (lapsed) me_.stickerAt = now - LAPSE - 60000;
+  const today = dayKey(), me_ = {id: 'practice', name: 'Tester', month: (new Date().getMonth() + 6) % 12, day: 1, shards: 20, gambleGems: 2, particles: 0, tokens: {},
+    days: {[today]: 1, [shiftDay(today, -1)]: 1}, stickers: Object.fromEntries(Object.keys(STICKERS).map(k => [k, 2])),
+    coverOwn: Object.keys(COVER_COST).flatMap(slot => Object.keys(coverNames(slot)).filter(k => k !== COVER_FREE[slot]).map(k => `${slot}:${k}`)), coverLook: {banner: 'plate'}};
   state = {...blank(), people: [me_], active: 'practice'};
+  mutate('cover', {side: 'front', list: [{id: Object.keys(STICKERS)[0], x: 24, y: 24, s: 1, r: -10}, {id: Object.keys(STICKERS)[1], x: 66, y: 66, s: 1, r: 8}]});
   $('slap')?.remove(); tab = 'tasks'; save(); render(); scrollHome();
-  toast(lapsed ? '10 quiet days. Watch the Gemball tab.' : '2-day streak, no stickers. Watch the Gemball tab.');
 }
 const bar = document.createElement('div');
 bar.style.cssText = 'position:fixed;left:8px;bottom:84px;z-index:20;display:flex;gap:6px';
-for (const [label, lapsed] of [['Restart: new user', false], ['Restart: 10 days later', true]]){
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'small'; b.textContent = label;
-  b.addEventListener('click', () => practice(lapsed)); bar.append(b);
-}
+const practiceBtn = document.createElement('button'); practiceBtn.type = 'button'; practiceBtn.className = 'small'; practiceBtn.textContent = 'Reset practice';
+practiceBtn.addEventListener('click', () => { if ($('book')){ tab = 'tasks'; render(); } practice(); }); bar.append(practiceBtn);
 document.body.append(bar);
 document.title = 'Gementum test';
 $('welcome')?.remove(); ['app','modal'].forEach(i => $(i).inert = false);
-practice(false);
+practice();
 </script>
 </body>
 </html>
