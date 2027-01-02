@@ -3891,7 +3891,7 @@ function lensShape(W, H){
   return {W, H, x: W * .5, y: H * .54, dome: gold - 12, gold, out: gold + 12};
 }
 // which point of the flat sticker shows at distance r from the middle of the badge
-const bent = (r, {dome}) => r < dome ? r * (1 - .1 * (1 - (r / dome) ** 2)) : r;
+const bent = (r, {dome}) => r < dome ? r * (1 - .08 * (1 - (r / dome) ** 2)) : r;
 // The sticker bends over the badge: a few copies of it, each stretched a little differently, plus one
 // layer of light and shadow. The flat sticker stays showing until the bent one has had time to be
 // drawn, so a slow phone never leaves a gap. (Few copies: many more made stickers blink out.)
@@ -3971,11 +3971,12 @@ function warpSticker(el, L){
   ring(L.dome, 0, 1);
   const rings = (from, to, n) => {
     for (let i = 0; i < n; i++){
-      const r0 = from + (to - from) * i / n, r1 = from + (to - from) * (i + 1) / n, mid = (r0 + r1) / 2;
+      // narrower towards the edge, where the curve is steepest, so no step shows more than the others
+      const r0 = from + (to - from) * Math.cbrt(i / n), r1 = from + (to - from) * Math.cbrt((i + 1) / n), mid = (r0 + r1) / 2;
       ring(r0, r1, mid / bent(mid, L));
     }
   };
-  rings(0, L.dome, 6);
+  rings(0, L.dome, 8);
   const light = document.createElement('div');
   light.className = 'light'; light.style.backgroundImage = badgeLight(L); light.style.clipPath = stickerOutline(el, L);
   lens.append(light);
@@ -4000,10 +4001,17 @@ const WOBBLE = 18;   // a resting fingertip rolls about; less than this still co
 const fingers = new Map();
 let holding = 0;
 let gesture = null, swallowClick = false;
-const changeSticker = (i, change) => {
-  const p = me(), side = sideOf();
-  mutate('cover', {side, list: placed(p, side).map((x, n) => n === i ? {...x, ...change} : x)});
+const changeSticker = (i, change, top) => {
+  const p = me(), side = sideOf(), list = placed(p, side).map((x, n) => n === i ? {...x, ...change} : x);
+  if (top && list[i]) list.push(...list.splice(i, 1));
+  mutate('cover', {side, list});
 };
+// on screen too: it moves (with its bent copy) after the other stickers
+function raise(el){
+  const pile = el.parentElement.querySelectorAll(':scope > .stuck, :scope > .lens'), last = pile[pile.length - 1];
+  const mine = [el, el.nextElementSibling?.classList.contains('lens') ? el.nextElementSibling : null].filter(Boolean);
+  if (!mine.includes(last)) last.after(...mine);
+}
 const turned = n => Math.round(((n % 360 + 540) % 360 - 180) * 10) / 10;   // kept within half a turn either way
 const twist = () => { const [a, b] = [...fingers.values()]; return Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI; };
 const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
@@ -4018,6 +4026,7 @@ document.addEventListener('pointerdown', e => {
   if (fingers.size === 2){
     const target = gesture?.el || el; if (!target || !page.querySelector('.cover')) return;
     page.style.transform = '';
+    raise(target);
     gesture = {type: 'pinch', el: target, i: +target.dataset.i, from: spread(), size: +target.style.getPropertyValue('--s') || 1, angle: twist(), start: parseFloat(target.style.getPropertyValue('--r')) || 0};
     target.classList.add('lifted'); swallowClick = true;
   } else {
@@ -4029,7 +4038,7 @@ document.addEventListener('pointerdown', e => {
       if (gesture !== g || !el.isConnected) return;
       const cover = el.parentElement.getBoundingClientRect(), at = el.getBoundingClientRect();
       gesture = {type: 'move', el, cover, i: +el.dataset.i, dx: g.x0 - at.left - at.width / 2, dy: g.y0 - at.top - at.height / 2, x0: g.x0, y0: g.y0, moved: false};
-      el.classList.add('lifted'); swallowClick = true;
+      raise(el); el.classList.add('lifted'); swallowClick = true;
       navigator.vibrate?.(15);
     }, HOLD);
   }
@@ -4070,9 +4079,9 @@ document.addEventListener('pointermove', e => {
 function liftFinger(e){
   if (!fingers.delete(e.pointerId) || !gesture) return;
   const g = gesture; gesture = null; clearTimeout(holding);
-  if (g.type === 'pinch'){ if (g.now) changeSticker(g.i, {s: g.now, r: g.spun}); peeled = null; render(); return; }
+  if (g.type === 'pinch'){ changeSticker(g.i, g.now ? {s: g.now, r: g.spun} : {}, true); peeled = null; render(); return; }
   if (g.type === 'move'){
-    if (g.moved){ peeled = null; changeSticker(g.i, {x: g.x, y: g.y}); }
+    peeled = null; changeSticker(g.i, g.moved ? {x: g.x, y: g.y} : {}, true);
     render(); return;
   }
   if (g.tap && e.type === 'pointerup'){ peeled = peeled === +g.el.dataset.i ? null : +g.el.dataset.i; render(); return; }
