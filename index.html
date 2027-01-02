@@ -2864,6 +2864,10 @@ const TOP_ART = {
     + '<path d="M60 0L45 31L60 41L42 60L54 70L39 100" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>', .66),
   tokens: f => shrunk(badgeCoin(f), .6),
   gems: f => shrunk(badgeCoin(f, `<path d="M50 24C53 41 59 47 76 50C59 53 53 59 50 76C47 59 41 53 24 50C41 47 47 41 50 24Z" fill="#fff" stroke="${NAVY}" stroke-width="4" stroke-linejoin="round"/>`), .6),
+  // the other secrets: a gem paw for every buddy option, and the gallery book for every cover option
+  buddies: f => dot(50, 50, 31) + shrunk(solid('M50 48C63 48 76 66 70 74C65 81 57 74 50 74S35 81 30 74C24 66 37 48 50 48Z', f) + dot(25, 47, 8.5, f) + dot(39, 30, 9, f) + dot(61, 30, 9, f) + dot(75, 47, 8.5, f), .68),
+  cover: f => shrunk(solid('M27 21H69Q76 21 76 28V78Q76 81 72 81H30Q24 81 24 75V26Q24 21 27 21Z', f) + solid('M24 73Q24 68 31 68H76V81H30Q24 81 24 73Z', '#fff')
+    + solid('M50 34L54 43L64 44L56.5 50L59 60L50 54L41 60L43.5 50L36 44L46 43Z', '#fff') + solid('M58 21H69V55L63.5 49L58 55Z', '#fff'), .94),
   tap: f => solid('M31 68H69L74 82H26Z', f) + dot(50, 45, 27) + dot(41, 54, 8, f) + dot(58, 55, 8, f) + dot(50, 43, 8, f) + glossLine('M30 38Q35 26 45 23', 4) + inkLine('M62 26L57 34L65 37L60 44')
 };
 const RAINBOW = ['#ff5d6c','#ffa23d','#ffe14d','#4fd882','#3fc7f0','#6c7cf5','#c56cf0'];
@@ -2918,7 +2922,7 @@ function badgeCases(p){
     {id: 'shards', title: 'Task Rabbit', note: `${shards} shards generated`, list: steps('shards', shards, Array.from({length: 20}, (_, i) => (i + 1) * 50), 'shards', 0, 'Generate')},
     ...(p.champ ? [{id: 'champ', title: 'Weekly Champion', note: `${plural(p.champ?.n || 0, 'crown')} won`, list: [1, 3, 5, 10].map((n, i) => ({key: `champ:${n}`, frame: 'tokens', color: TIERS[Math.min(i, 2)],
       emblem: EMBLEMS[19], name: plural(n, 'crown'), got: (p.champ?.n || 0) >= n, rainbow: n === 10, how: `Top the weekly tasks leaderboard ${n === 1 ? 'once' : `${n} times`}`, have: Math.min(p.champ?.n || 0, n), need: n, unit: 'crowns'}))}] : []),   // appears once you've won a crown
-    {id: 'secret', title: 'Secret', note: 'some badges like to hide', list: [secretBadge(p)]}
+    {id: 'secret', title: 'Secret', note: 'some badges like to hide', list: secretBadges(p)}
   ];
 }
 const allBadges = p => badgeCases(p).flatMap(c => c.list);
@@ -2951,7 +2955,7 @@ const ownsDecor = (p, id) => !DECOR[id].event || Object.prototype.hasOwnProperty
 const garland = id => DECOR[id]?.bits ? `<span class="garland" aria-hidden="true">${Array.from({length: 13}, (_, i) => `<b style="--i:${i}">${DECOR[id].bits[i % DECOR[id].bits.length]}</b>`).join('')}</span>` : '';
 
 function favoriteShelf(p, mine){
-  const list = (p.favorites || []).map(k => badgeByKey(p, k)).filter(b => b && (!mine || b.got)).map(b => mine ? b : {...b, got: true, times: 0, name: b.secret ? 'Tap Master' : b.name});
+  const list = (p.favorites || []).map(k => badgeByKey(p, k)).filter(b => b && (!mine || b.got)).map(b => mine ? b : {...b, got: true, times: 0, name: b.secret ? b.title : b.name, emblem: b.secret ? b.art : b.emblem});
   if (!list.length && !mine) return '';
   const cards = list.map(x => mine ? badge(x) : badge(x).replace(' data-act="badge"', ' disabled'));
   return `<div class="favorites"><h3>★ Favorites</h3>${list.length ? `<div class="trophyshelf">${cards.join('')}</div>`
@@ -3230,11 +3234,18 @@ const stickerTitle = (id, p) => ownKey(STICKERS, id) ? (typeof STICKERS[id].titl
   : homeSticker(p, id)?.from ? `From ${homeSticker(p, id).from}` : 'Homemade';
 const HOLO = ['rattler', 'snail', 'kidding', 'lucky', 'master'];   // the rarer finds shimmer
 const stickerHtml = (id, p) => !ownKey(STICKERS, id) ? `<span class="homeart">${designSvg(homeSticker(p, id))}<span class="sr">${esc(stickerTitle(id, p))}</span></span>` : `<span class="slapart ${HOLO.includes(id) ? 'holo' : ''}" style="--tint:${STICKERS[id].tint}"><svg viewBox="0 0 100 82" aria-hidden="true">${STICKERS[id].art(p)}</svg><b><span class="sr">${esc(stickerTitle(id, p))}</span>${lettering(id, stickerTitle(id, p))}</b></span>`;
-function secretBadge(p){
-  const got = (p.taps || 0) >= TAP_MASTER;
-  return {key: 'secret:taps', frame: 'mage', color: '#f55fb0', secret: true, rainbow: true, got, name: got ? 'Tap Master' : '???',
-    emblem: got ? TOP_ART.tap : () => `<text x="50" y="64" text-anchor="middle" font-size="40" font-weight="900" fill="${NAVY}">?</text>`,
-    how: got ? `Tapped the glass ${TAP_MASTER} times` : "It's a secret!", have: got ? 1 : 0, need: 1, unit: ''};
+// hidden until earned. Once earned a secret stays earned, even if more options are added later
+function secretBadges(p){
+  return [
+    ['taps', 'Tap Master', TOP_ART.tap, (p.taps || 0) >= TAP_MASTER, `Tapped the glass ${TAP_MASTER} times`],
+    ['buddies', 'Best Buddies', TOP_ART.buddies, leftToBuy(p) === 0, 'Unlocked every buddy option'],
+    ['cover', 'Cover Star', TOP_ART.cover, coverLeft(p) === 0, 'Unlocked every gallery cover option']
+  ].map(([id, title, art, done, how]) => {
+    const got = done || !!p.badgeDates?.[`secret:${id}`];
+    return {key: `secret:${id}`, frame: 'mage', color: '#f55fb0', secret: true, rainbow: true, got, title, art, name: got ? title : '???',
+      emblem: got ? art : () => `<text x="50" y="64" text-anchor="middle" font-size="40" font-weight="900" fill="${NAVY}">?</text>`,
+      how: got ? how : "It's a secret!", have: got ? 1 : 0, need: 1, unit: ''};
+  });
 }
 function homeShelves(p){
   const made = p.made || [], gifts = p.gifted || [];
