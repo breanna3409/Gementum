@@ -927,7 +927,9 @@ nav.bottom button.lit{background:#ffd3ec;border:3px solid #f55fb0;animation:litU
 #tff{position:absolute;left:50%;top:92px;transform:translateX(-50%);background:#ffc53d;color:#2d3282;border:3px solid #2d3282;border-radius:30px;padding:5px 16px;font-weight:900;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){#tspot,#tspot.on,#tcard,#tguide{animation:none;transition:none}}
 /* a sticker lying over the cover badge is redrawn in rings, so it bulges over the glass and dips into the dark circle */
-.glint{position:absolute;overflow:hidden;pointer-events:none}.glint>div{position:absolute;left:0;top:0;transform-origin:0 0;background-repeat:no-repeat}
+.emopeek{position:fixed;z-index:1000;max-width:min(300px,calc(100vw - 12px));padding:8px 14px;border:3px solid #2d3282;border-radius:16px;background:#fff;color:#2d3282;font-size:20px;font-weight:700;line-height:1.3;overflow-wrap:anywhere;pointer-events:none;box-shadow:0 4px 10px #0005}
+#book.opening *,#book.opening *::before,#book.opening *::after{animation-play-state:paused}
+.glint{position:absolute;overflow:hidden;pointer-events:none}.glint>div{position:absolute;left:0;top:0;transform-origin:0 0}.stuck.lifted>.glint,.stuck.pinching>.glint{display:none}
 .glint i{position:absolute;border-radius:50%;background:linear-gradient(135deg,#0000 10%,#ffffff70 23%,#0000 38%,#0000 70%,#ffffff38 80%,#0000 88%)}
 .previewbar{position:fixed;left:10px;right:10px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:10px;align-items:center;justify-content:space-between;background:#ffc53d;color:#2d3282;border:3px solid #2d3282;border-radius:18px;padding:8px 12px;font-weight:700;font-size:.85rem}
 .card.announce,.card.makegood{text-align:center}.card.announce p{overflow-wrap:anywhere}
@@ -3315,14 +3317,37 @@ function nextStyle(now){
 }
 // words get a navy outline unless you pick another; navy words get white so they stay readable
 const wordEdge = w => w.outline || (w.color === '#2d3282' ? '#ffffff' : '#2d3282');
+// our own emoji on a sticker: a canvas would draw the phone's, so each of ours is painted as a picture
+const emoPics = {};
+function emoPic(key){
+  let img = emoPics[key];
+  if (!img){
+    img = emoPics[key] = new Image();
+    img.onload = () => showWords();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="240" height="240">${EMOJI[key]}</svg>`);
+  }
+  return img;
+}
+// the words cut into pieces: one per emoji of ours, and the letters between (one by one for the bouncy looks)
+function wordBits(text, single){
+  const bits = [];
+  for (const ch of emojiSegmenter ? Array.from(emojiSegmenter.segment(text), s => s.segment) : Array.from(text)){
+    const key = emojiKey(ch), emo = Object.prototype.hasOwnProperty.call(EMOJI, key) ? key : null, last = bits[bits.length - 1];
+    if (emo || single || !last || last.emo) bits.push({str: ch, emo});
+    else last.str += ch;
+  }
+  return bits;
+}
 function paintWords(x, w){
   x.clearRect(0, 0, PAD_W, PAD_W);
   const text = w.str.trim(); if (!text) return null;
   const [, font, look] = WORD_STYLES[w.style], navy = '#2d3282';
   x.save(); x.textBaseline = 'middle'; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineCap = 'round';
   let size = w.size; x.font = `${size}px ${font}, cursive`;
-  const wide = x.measureText(text).width; if (!w.free && wide > PAD_W - 24){ size *= (PAD_W - 24) / wide; x.font = `${size}px ${font}, cursive`; }
-  const full = x.measureText(text).width; x.translate(w.x, w.y); x.rotate(w.angle || 0); x.translate(-w.x, -w.y);
+  const bits = wordBits(text, ['bounce','wave','confetti','hearts'].includes(look));
+  const widthOf = b => b.emo ? size * 1.1 : x.measureText(b.str).width, total = () => bits.reduce((n, b) => n + widthOf(b), 0);
+  const wide = total(); if (!w.free && wide > PAD_W - 24){ size *= (PAD_W - 24) / wide; x.font = `${size}px ${font}, cursive`; }
+  const full = total(); x.translate(w.x, w.y); x.rotate(w.angle || 0); x.translate(-w.x, -w.y);
   const halo = wordEdge(w);
   const draw = (str, dx, dy, color) => {
     const edge = (line, ink) => { x.lineWidth = line; x.strokeStyle = ink; x.strokeText(str, dx, dy); };
@@ -3331,22 +3356,27 @@ function paintWords(x, w){
     else edge(size * .2, halo);
     x.fillStyle = color; x.fillText(str, dx, dy);
   };
+  const put = (b, dx, dy, color) => {
+    if (!b.emo) return draw(b.str, dx, dy, color);
+    const img = emoPic(b.emo), s = size * 1.1;
+    if (img.complete && img.naturalWidth) x.drawImage(img, dx - s / 2, dy - s / 2, s, s);
+  };
   const mark = (path, cx, cy, r, color) => {
     x.save(); x.translate(cx, cy); x.scale(r / 10, r / 10); const p = new Path2D(path);
     x.lineWidth = 4; x.strokeStyle = halo; x.stroke(p); x.fillStyle = color; x.fill(p); x.restore();
   };
   if (['bounce','wave','confetti','hearts'].includes(look)){
-    const letters = Array.from(text); let used = '';
-    letters.forEach((ch, i) => {
-      const before = x.measureText(used).width, mine = x.measureText(used + ch).width - before; used += ch;
-      const cx = w.x - full / 2 + before + mine / 2;
+    let used = 0;
+    bits.forEach((bit, i) => {
+      const mine = widthOf(bit), cx = w.x - full / 2 + used + mine / 2; used += mine;
       const up = look === 'wave' ? Math.sin(i * .9) * size * .16 : look === 'bounce' ? (i % 2 ? size * .1 : -size * .1) : 0;
       x.save(); x.translate(cx, w.y + up); if (look === 'bounce') x.rotate(i % 2 ? .14 : -.14); if (look === 'wave') x.rotate(Math.cos(i * .9) * .12);
-      draw(ch, 0, 0, look === 'confetti' ? ['#ff5d6c','#ffa23d','#4fcf9a','#3fc7f0','#c56cf0','#ff8fb1'][i % 6] : w.color); x.restore();
-      if (look === 'hearts' && i % 3 === 1 && ch !== ' ') mark('M0 8C-12 0 -8 -10 0 -4C8 -10 12 0 0 8Z', cx, w.y - size * .72, size * .15, '#ff8fb1');
+      put(bit, 0, 0, look === 'confetti' ? ['#ff5d6c','#ffa23d','#4fcf9a','#3fc7f0','#c56cf0','#ff8fb1'][i % 6] : w.color); x.restore();
+      if (look === 'hearts' && i % 3 === 1 && !bit.emo && bit.str !== ' ') mark('M0 8C-12 0 -8 -10 0 -4C8 -10 12 0 0 8Z', cx, w.y - size * .72, size * .15, '#ff8fb1');
     });
   } else {
-    draw(text, w.x, w.y, w.color);
+    let used = 0;
+    for (const bit of bits){ const mine = widthOf(bit); put(bit, w.x - full / 2 + used + mine / 2, w.y, w.color); used += mine; }
     if (look === 'sparkle') for (const [dx, dy, r] of [[-full / 2 - 2, -size * .5, .22], [full / 2 + 2, size * .42, .18], [full / 2 - 4, -size * .6, .13]])
       mark('M0 -10Q1 -2 10 0Q1 2 0 10Q-1 2 -10 0Q-1 -2 0 -10Z', Math.max(10, Math.min(PAD_W - 10, w.x + dx)), w.y + dy, size * r, '#ffe066');
   }
@@ -3805,24 +3835,15 @@ function lensShape(W, H){
   const gold = Math.min(.48 * W, 190, .28 * innerHeight) / 2;
   return {W, H, x: W * .5, y: H * .54, dome: gold - 12, gold, out: gold + 12};
 }
-// The badge's light and shadow, laid over whatever part of a sticker covers it. It is one plain layer
-// clipped to the sticker's own shape, so the phone can redraw it without the sticker dropping out
-function badgeLight(L){
-  const g = L.gold, d = L.dome, R = g + 12, px = n => `${Math.round(n * 100) / 100}px`;
-  const ring = (x, y, r0, mid, r1, c) => `radial-gradient(circle at ${px(x)} ${px(y)}, transparent ${px(r0)}, ${c} ${px(mid)}, transparent ${px(r1)})`;
-  // the dip round the badge sits a little high; then the lips of the gold step and the edge of the glass
-  const dip = (r0, mid, r1, c) => ring(L.x, L.y - 3, r0, mid, r1, c);
-  return [ring(L.x, L.y, d - 9, d, d + .5, '#0004'), ring(L.x, L.y, d - .5, d + 1.5, d + 5, '#0005'),
-    ring(L.x, L.y, g - 3, g - 1, g + .5, '#ffffff80'), dip(g + 8, g + 9.5, g + 11, '#ffffff4a'),
-    dip(g + 1, g + 6, Math.min(g + 9.5, R), '#0006')].join(',');
-}
+// Only a soft shine from the badge's glass lies over a sticker. Ring lines drawn on top of one looked like
+// an extra border, and trailed behind it when it was moved (so the shine is also hidden while moving)
 function warpSticker(el, L){
   let glint = el.querySelector(':scope > .glint');
   const art = el.querySelector(':scope > :not(.peeloff, .glint)'); if (!art) return;
   const s = +el.style.getPropertyValue('--s') || 1, r = parseFloat(el.style.getPropertyValue('--r')) || 0;
   const sx = parseFloat(el.style.left) / 100 * L.W, sy = parseFloat(el.style.top) / 100 * L.H;
   const reach = (el.offsetWidth ? Math.hypot(el.offsetWidth, el.offsetHeight) / 2 : 90) * s;
-  if (Math.hypot(sx - L.x, sy - L.y) >= L.out + reach){ glint?.remove(); return; }
+  if (Math.hypot(sx - L.x, sy - L.y) >= L.dome + reach){ glint?.remove(); return; }
   if (!glint){
     glint = document.createElement('div'); glint.className = 'glint'; glint.setAttribute('aria-hidden', 'true');
     glint.innerHTML = '<div><i></i></div>';
@@ -3833,7 +3854,7 @@ function warpSticker(el, L){
     borderRadius: radius.includes('%') ? radius : `${(parseFloat(radius) || 0) + edge}px`});
   // undo the sticker's own turn and size, so the light stays put on the badge while the sticker moves over it
   const light = glint.firstChild;
-  Object.assign(light.style, {width: `${L.W}px`, height: `${L.H}px`, backgroundImage: badgeLight(L),
+  Object.assign(light.style, {width: `${L.W}px`, height: `${L.H}px`,
     transform: `translate(${el.offsetWidth / 2 - left}px,${el.offsetHeight / 2 - top}px) scale(${1 / s}) rotate(${-r}deg) translate(${-sx}px,${-sy}px)`});
   Object.assign(light.firstChild.style, {left: `${L.x - L.dome}px`, top: `${L.y - L.dome}px`, width: `${2 * L.dome}px`, height: `${2 * L.dome}px`});
 }
@@ -3894,6 +3915,7 @@ document.addEventListener('pointermove', e => {
     if (fingers.size < 2) return;
     g.now = sized(g.size * spread() / g.from); g.el.style.setProperty('--s', g.now);
     g.spun = turned(g.start + twist() - g.angle); g.el.style.setProperty('--r', `${g.spun}deg`);
+    g.el.classList.add('pinching');
     warpShown();
   } else if (g.type === 'move'){
     if (!g.moved && Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 6) return;
@@ -4121,19 +4143,30 @@ function turnBook(){
   const move = bookMove; bookMove = null;
   if (!move || tab !== 'badges' || calmPlease()) return;
   if (move === 'open'){
-    // the tabs swing round the book's middle, by the book's own measure, so the two arrive as one piece
-    const tome = document.querySelector('#book .tome'), tabs = document.querySelector('#book .booktabs');
-    if (tome && tabs){
-      const a = tome.getBoundingClientRect(), b = tabs.getBoundingClientRect();
-      tabs.style.transformOrigin = `${a.left + a.width / 2 - b.left}px ${a.top + a.height / 2 - b.top}px`;
-      for (const el of [tome, tabs]) el.animate([{transform: `translate(${a.width * .3}px,${a.height * -.6}px) scale(.08) rotate(18deg)`, opacity: 0}, {opacity: 1, offset: .2},
+    // The book is drawn once at full size, out of sight, and only then set moving, with its shimmers
+    // held still. That way the phone has nothing new to draw on the way, so it doesn't freeze and hop
+    const book = $('book'), tome = book?.querySelector('.tome'), tabs = book?.querySelector('.booktabs');
+    if (!tome || !tabs) return;
+    const parts = [tome, tabs];
+    book.classList.add('opening'); book.style.backgroundColor = '#141a4600';
+    for (const el of parts){ el.style.willChange = 'transform'; el.style.opacity = '.01'; }
+    const fly = () => {
+      if (!book.isConnected || book.classList.contains('closing')) return;
+      // the tabs swing round the book's middle, by the book's own measure, so the two arrive as one piece
+      const a = tome.getBoundingClientRect(), t = tabs.getBoundingClientRect();
+      tabs.style.transformOrigin = `${a.left + a.width / 2 - t.left}px ${a.top + a.height / 2 - t.top}px`;
+      const moves = parts.map(el => { el.style.opacity = ''; return el.animate([{transform: `translate(${a.width * .3}px,${a.height * -.6}px) scale(.08) rotate(18deg)`, opacity: 0}, {opacity: 1, offset: .2},
         {transform: 'translate(0,0) scale(1.04) rotate(-2deg)', opacity: 1, offset: .65}, {transform: 'translate(0,0) scale(.985) rotate(.6deg)', offset: .84}, {transform: 'none', opacity: 1}],
-        {duration: 1500, easing: 'ease-in-out', fill: 'forwards'});
-    }
-    document.querySelector('#book')?.animate([{backgroundColor: '#141a4600'}, {backgroundColor: '#141a46e6'}], {duration: 700});
+        {duration: 1500, easing: 'ease-in-out', fill: 'forwards'}); });
+      moves[0].onfinish = () => book.classList.remove('opening');
+      book.style.backgroundColor = '';
+      book.animate([{backgroundColor: '#141a4600'}, {backgroundColor: '#141a46e6'}], {duration: 700});
+    };
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(fly, 120)));
     return;
   }
 }
+
 // the closed book shrinks back into its icon. It is the book already on screen that moves, so
 // nothing has to be drawn again; the page underneath takes over once it has gone
 function putAway(done){
@@ -7285,6 +7318,28 @@ if (emojiSegmenter){
     .observe(document.body, {childList: true, subtree: true, characterData: true});
   emojify(document.body);
 }
+
+// text boxes show the phone's emoji, so a little bubble shows what ours will look like while you type
+let peekField = null;
+const peek = document.createElement('div'); peek.className = 'emopeek'; peek.hidden = true; peek.setAttribute('aria-hidden', 'true');
+document.body.append(peek);
+function showPeek(){
+  const f = peekField, ours = f && f.isConnected && emojiSegmenter &&
+    Array.from(emojiSegmenter.segment(f.value), x => emojiKey(x.segment)).some(k => Object.prototype.hasOwnProperty.call(EMOJI, k));
+  peek.hidden = !ours; if (!ours){ peek.textContent = ''; return; }
+  peek.textContent = f.value;
+  const box = f.getBoundingClientRect(), tall = peek.offsetHeight;
+  Object.assign(peek.style, {left: `${Math.max(6, Math.min(box.left, innerWidth - peek.offsetWidth - 6))}px`,
+    top: `${box.top - tall - 8 > 4 ? box.top - tall - 8 : box.bottom + 8}px`});
+}
+const peekable = el => el?.matches?.('input:not([type]), input[type=text], input[type=search], textarea') && !el.matches('[data-pad=words]');
+document.addEventListener('focusin', e => { peekField = peekable(e.target) ? e.target : null; showPeek(); });
+document.addEventListener('focusout', () => { peekField = null; showPeek(); });
+document.addEventListener('input', e => { if (peekable(e.target)){ peekField = e.target; showPeek(); } });
+document.addEventListener('submit', () => setTimeout(showPeek), true);
+document.addEventListener('scroll', () => { if (!peek.hidden) showPeek(); }, true);
+window.addEventListener('resize', () => { if (!peek.hidden) showPeek(); });
+new MutationObserver(() => { if (peekField && !peekField.isConnected){ peekField = null; showPeek(); } }).observe(document.body, {childList: true, subtree: true});
 
 readInviteLink();
 session ? enter() : render();
