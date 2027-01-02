@@ -935,8 +935,7 @@ nav.bottom button.lit{background:#ffd3ec;border:3px solid #f55fb0;animation:litU
 .lens .slice{position:absolute;border-radius:50%;overflow:hidden}.lens .stage,.lens .stage>div{position:absolute}.lens .stage>div{inset:0}
 .lens .ghost{height:auto;border-radius:0}
 .lens *{animation-play-state:paused}
-.lens.pending{opacity:.01}.lens .slice~.slice .homeart{filter:none}.lens .light{position:absolute;inset:0;background-repeat:no-repeat}
-.lens .light i{position:absolute;border-radius:50%;background:linear-gradient(135deg,#0000 10%,#ffffff70 23%,#0000 38%,#0000 70%,#ffffff38 80%,#0000 88%)}
+.lens .slice~.slice .homeart{filter:none}.lens .light{position:absolute;inset:0;background-repeat:no-repeat}
 .previewbar{position:fixed;left:10px;right:10px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:10px;align-items:center;justify-content:space-between;background:#ffc53d;color:#2d3282;border:3px solid #2d3282;border-radius:18px;padding:8px 12px;font-weight:700;font-size:.85rem}
 .card.announce,.card.makegood{text-align:center}.card.announce p{overflow-wrap:anywhere}
 #answers{position:fixed;left:12px;right:12px;z-index:9;max-width:440px;margin:0 auto;background:#fff;color:#2d3282;border:4px solid #2d3282;border-radius:24px;box-shadow:0 6px 0 #0004;padding:10px 14px;display:flex;flex-direction:column;gap:8px;align-items:center;animation:answerdrop .45s cubic-bezier(.3,1.5,.5,1) both}
@@ -3892,16 +3891,22 @@ function lensShape(W, H){
   return {W, H, x: W * .5, y: H * .54, dome: gold - 12, gold, out: gold + 12};
 }
 // which point of the flat sticker shows at distance r from the middle of the badge
-const bent = (r, {dome, gold}) => r < dome ? r * (1 - .12 * (1 - (r / dome) ** 2)) : r < gold ? r - 1.3 : r;
+const bent = (r, {dome}) => r < dome ? r * (1 - .1 * (1 - (r / dome) ** 2)) : r;
 // The sticker bends over the badge: a few copies of it, each stretched a little differently, plus one
 // layer of light and shadow. The flat sticker stays showing until the bent one has had time to be
 // drawn, so a slow phone never leaves a gap. (Few copies: many more made stickers blink out.)
 function badgeLight(L){
   const g = L.gold, d = L.dome, px = n => `${Math.round(n * 100) / 100}px`;
-  const ring = (y, r0, mid, r1, c) => `radial-gradient(circle at ${px(L.x)} ${px(y)}, transparent ${px(r0)}, ${c} ${px(mid)}, transparent ${px(r1)})`;
-  // edge of the glass and lips of the gold step, then the dip round the badge, which sits a little high
-  return [ring(L.y, d - 9, d, d + .5, '#0004'), ring(L.y, d - .5, d + 1.5, d + 5, '#0005'), ring(L.y, g - 3, g - 1, g + .5, '#ffffff80'),
-    ring(L.y - 3, g + 8, g + 9.5, g + 11, '#ffffff4a'), ring(L.y - 3, g + 1, g + 6, g + 9.5, '#0006')].join(',');
+  const at = (x, y) => `radial-gradient(circle at ${px(x)} ${px(y)}, `;
+  return [
+    // the gold border: a small step up, shown by one fine highlight on its edge
+    `${at(L.x, L.y)}transparent ${px(g - 2.5)}, #ffffffa0 ${px(g - .5)}, transparent ${px(g + .5)})`,
+    // the dark purple circle: an indent, one soft shadow (it sits a little high)
+    `${at(L.x, L.y - 3)}transparent ${px(g)}, #0005 ${px(g + 5)}, transparent ${px(g + 11)})`,
+    // the glass: a dome, lit from the top left and gently darker towards its edge
+    `${at(L.x - d * .38, L.y - d * .42)}#ffffff66 0, #ffffff22 ${px(d * .3)}, transparent ${px(d * .6)})`,
+    `${at(L.x, L.y)}transparent ${px(d * .6)}, #0000001f ${px(d * .85)}, #00000038 ${px(d - 1)}, transparent ${px(d + 1.5)})`
+  ].join(',');
 }
 // the outline of a sticker on the cover, so the light falls on the sticker and nowhere else
 function stickerOutline(el, L){
@@ -3963,31 +3968,29 @@ function warpSticker(el, L){
     const d = document.createElement('div'); if (tone) d.className = tone; d.append(ghost.cloneNode(true)); stage.append(d);
     slice.append(stage); lens.append(slice);
   };
-  ring(L.gold, 0, 1);
+  ring(L.dome, 0, 1);
   const rings = (from, to, n) => {
     for (let i = 0; i < n; i++){
       const r0 = from + (to - from) * i / n, r1 = from + (to - from) * (i + 1) / n, mid = (r0 + r1) / 2;
       ring(r0, r1, mid / bent(mid, L));
     }
   };
-  rings(L.dome, L.gold, 1);
-  rings(0, L.dome, 4);
-  const light = document.createElement('div'), gleam = document.createElement('i');
+  rings(0, L.dome, 6);
+  const light = document.createElement('div');
   light.className = 'light'; light.style.backgroundImage = badgeLight(L); light.style.clipPath = stickerOutline(el, L);
-  Object.assign(gleam.style, {left: px(L.x - L.dome), top: px(L.y - L.dome), width: px(2 * L.dome), height: px(2 * L.dome)});
-  light.append(gleam); lens.append(light);
+  lens.append(light);
   lens.classList.add('pending'); lens.dataset.kind = kind; el.classList.remove('warped'); el.after(lens);
-  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
-    if (!lens.isConnected) return;
-    lens.classList.remove('pending'); el.classList.add('warped');
-  }, 150)));
+  const settle = () => { if (lens.isConnected){ lens.classList.remove('pending'); el.classList.add('warped'); } };
+  // while the book is still being drawn out of sight there is nothing to wait for
+  if (el.closest('#book.opening')) settle();
+  else requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(settle, 150)));
 }
 function warpCover(page, W = page?.offsetWidth, H = page?.offsetHeight){
   const cover = page?.querySelector('.cover.front'); if (!cover || !W || !H) return;
   const L = lensShape(cover.offsetWidth || W - 8, cover.offsetHeight || H - 8);
   cover.querySelectorAll(':scope > .stuck').forEach(el => warpSticker(el, L));
 }
-const warpShown = () => { if (!document.querySelector('#book.opening')) warpCover(document.querySelector('#book .tome > .leafpage:not(.underpage)')); };
+const warpShown = () => warpCover(document.querySelector('#book .tome > .leafpage:not(.underpage)'));
 window.addEventListener('resize', () => { document.querySelectorAll('#book .lens').forEach(x => x.remove()); warpShown(); });
 // one finger moves a sticker or swipes the page; a second finger pinches a sticker bigger or smaller
 const SIZES = [.5, 2.4];
@@ -4281,11 +4284,11 @@ function turnBook(){
       const moves = parts.map(el => { el.style.opacity = ''; return el.animate([{transform: `translate(${a.width * .3}px,${a.height * -.6}px) scale(.08) rotate(18deg)`, opacity: 0}, {opacity: 1, offset: .2},
         {transform: 'translate(0,0) scale(1.04) rotate(-2deg)', opacity: 1, offset: .65}, {transform: 'translate(0,0) scale(.985) rotate(.6deg)', offset: .84}, {transform: 'none', opacity: 1}],
         {duration: 1500, easing: 'ease-in-out', fill: 'forwards'}); });
-      moves[0].onfinish = () => { book.classList.remove('opening'); warpShown(); };
+      moves[0].onfinish = () => { book.classList.remove('opening'); };
       book.style.backgroundColor = '';
       book.animate([{backgroundColor: '#141a4600'}, {backgroundColor: '#141a46e6'}], {duration: 700});
     };
-    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(fly, 120)));
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(fly, 220)));
     return;
   }
 }
