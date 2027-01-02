@@ -934,7 +934,7 @@ nav.bottom button.lit{background:#ffd3ec;border:3px solid #f55fb0;animation:litU
 .lens .slice{position:absolute;border-radius:50%;overflow:hidden}.lens .stage,.lens .stage>div{position:absolute}.lens .stage>div{inset:0}
 .lens .ghost{height:auto;border-radius:0}
 .lens *{animation-play-state:paused}
-.lens.pending{opacity:.01}.lens .light{position:absolute;inset:0;background-repeat:no-repeat}
+.lens.pending{opacity:.01}.lens .slice~.slice .homeart{filter:none}.lens .light{position:absolute;inset:0;background-repeat:no-repeat}
 .lens .light i{position:absolute;border-radius:50%;background:linear-gradient(135deg,#0000 10%,#ffffff70 23%,#0000 38%,#0000 70%,#ffffff38 80%,#0000 88%)}
 .previewbar{position:fixed;left:10px;right:10px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:10px;align-items:center;justify-content:space-between;background:#ffc53d;color:#2d3282;border:3px solid #2d3282;border-radius:18px;padding:8px 12px;font-weight:700;font-size:.85rem}
 .card.announce,.card.makegood{text-align:center}.card.announce p{overflow-wrap:anywhere}
@@ -1432,6 +1432,53 @@ function del(act, id, label = 'Delete'){
   return `<button class="small" data-act="${act}" data-id="${id}">${armed === k ? 'Tap to confirm' : label}</button>`;
 }
 
+// While the gallery cover is open it is changed in place rather than replaced, so stickers that haven't
+// changed are never drawn again (drawing them afresh made them flash)
+function redraw(app, html){
+  const book = $('book'), draft = document.createElement('template');
+  if (book && book.parentElement === app && !book.classList.contains('closing') && book.querySelector('.tome > .leafpage.iscover .stuck')){
+    draft.innerHTML = html;
+    const next = draft.content.querySelector('#book');
+    if (next?.parentElement === null || next?.parentNode === draft.content){
+      if (next.querySelector('.tome > .leafpage.iscover')){
+        const all = [...draft.content.childNodes], i = all.indexOf(next);
+        [...app.childNodes].forEach(n => { if (n !== book) n.remove(); });
+        book.before(...all.slice(0, i)); book.after(...all.slice(i + 1));
+        patch(book, next);
+        return;
+      }
+    }
+  }
+  app.innerHTML = html;
+}
+const stickerKey = el => [...['left', 'top'].map(k => parseFloat(el.style[k])), ...['--s', '--r'].map(k => parseFloat(el.style.getPropertyValue(k))),
+  el.querySelector(':scope > :not(.peeloff)')?.textContent, el.querySelector(':scope > :not(.peeloff)')?.className].join('|');
+function patch(old, next){
+  if (old.nodeType !== next.nodeType || old.nodeName !== next.nodeName){ old.replaceWith(next); return; }
+  if (old.nodeType !== 1){ if (old.nodeValue !== next.nodeValue) old.nodeValue = next.nodeValue; return; }
+  const warped = old.classList.contains('warped');
+  for (const a of [...old.attributes]) if (!next.hasAttribute(a.name)) old.removeAttribute(a.name);
+  for (const a of [...next.attributes]) if (old.getAttribute(a.name) !== a.value) old.setAttribute(a.name, a.value);
+  if (warped) old.classList.add('warped');
+  // the bent copies are added by hand, so they are no part of the comparison
+  const mine = [...old.childNodes].filter(n => !n.classList?.contains('lens')), want = [...next.childNodes];
+  const drop = n => { if (n.classList?.contains('stuck') && n.nextElementSibling?.classList.contains('lens')) n.nextElementSibling.remove(); n.remove(); };
+  if (want.some(n => n.classList?.contains('stuck')) || mine.some(n => n.classList?.contains('stuck'))){
+    // stickers are matched by what and where they are, so removing one leaves the others alone
+    const free = mine.filter(n => n.classList?.contains('stuck'));
+    const take = n => { const i = free.findIndex(o => stickerKey(o) === stickerKey(n)); return i < 0 ? null : free.splice(i, 1)[0]; };
+    const pairs = want.filter(n => n.classList?.contains('stuck')).map(n => [n, take(n)]);
+    for (const p of pairs) if (!p[1]) p[1] = free.splice(0, 1)[0] || null;
+    free.forEach(drop);
+    const others = mine.filter(n => !n.classList?.contains('stuck'));
+    want.filter(n => !n.classList?.contains('stuck')).forEach(n => { const o = others.shift(); if (o) patch(o, n); else old.append(n); });
+    others.forEach(drop);
+    for (const [n, o] of pairs) if (o) patch(o, n); else old.append(n);
+    return;
+  }
+  want.forEach((n, i) => { if (mine[i]) patch(mine[i], n); else old.append(n); });
+  mine.slice(want.length).forEach(drop);
+}
 function render(){
   const app = $('app');
   // keep half-typed text when a sync redraws the screen
@@ -1443,7 +1490,7 @@ function render(){
   const owner = app.dataset.owner, before = [...app.querySelectorAll('.dial')].map(d => ({slot: d.dataset.id, box: d.getBoundingClientRect(), ghost: d.cloneNode(true)}));
   const leaf = $('bookpage'), read = leaf && {page: leaf.dataset.page, top: leaf.scrollTop};
   const at = scroller().scrollTop;
-  app.innerHTML = page();
+  redraw(app, page());
   frameScroll(app, at);
   document.body.classList.toggle('booked', !!$('book'));
   if (read && $('bookpage')?.dataset.page === read.page) $('bookpage').scrollTop = read.top;
@@ -3857,10 +3904,18 @@ function stickerOutline(el, L){
   const art = el.querySelector(':scope > :not(.peeloff)'), edge = 5;
   const s = +el.style.getPropertyValue('--s') || 1, turn = (parseFloat(el.style.getPropertyValue('--r')) || 0) * Math.PI / 180;
   const sx = parseFloat(el.style.left) / 100 * L.W, sy = parseFloat(el.style.top) / 100 * L.H;
-  const w = art.offsetWidth + 2 * edge, h = art.offsetHeight + 2 * edge;
-  const cx = art.offsetLeft - edge + w / 2 - el.offsetWidth / 2, cy = art.offsetTop - edge + h / 2 - el.offsetHeight / 2;
+  let w = art.offsetWidth + 2 * edge, h = art.offsetHeight + 2 * edge;
+  let cx = art.offsetLeft - edge + w / 2 - el.offsetWidth / 2, cy = art.offsetTop - edge + h / 2 - el.offsetHeight / 2;
   const round = getComputedStyle(art).borderRadius, n = parseFloat(round) || 0;
-  const rx = round.includes('%') ? w * n / 100 : Math.min(n + edge, w / 2), ry = round.includes('%') ? h * n / 100 : Math.min(n + edge, h / 2);
+  let rx = round.includes('%') ? w * n / 100 : Math.min(n + edge, w / 2), ry = round.includes('%') ? h * n / 100 : Math.min(n + edge, h / 2);
+  // a homemade sticker is a drawing inside a square box: follow the drawing's own rim
+  const rim = art.querySelector('svg.design > :last-child');
+  if (rim){
+    const k = art.offsetWidth / 100, box = rim.getBBox(), line = 1.5;
+    w = (box.width + 2 * line) * k; h = (box.height + 2 * line) * k;
+    rx = ry = rim.tagName === 'circle' ? w / 2 : ((parseFloat(rim.getAttribute('rx')) || 0) + line) * k;
+    cx = art.offsetLeft + (box.x + box.width / 2) * k - el.offsetWidth / 2; cy = art.offsetTop + (box.y + box.height / 2) * k - el.offsetHeight / 2;
+  }
   const points = [];
   [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([i, j], corner) => {
     for (let k = 0; k <= 10; k++){
@@ -3876,9 +3931,13 @@ function warpSticker(el, L){
   const reach = (el.offsetWidth ? Math.hypot(el.offsetWidth, el.offsetHeight) / 2 : 90) * (+el.style.getPropertyValue('--s') || 1);
   const over = Math.hypot(parseFloat(el.style.left) / 100 * L.W - L.x, parseFloat(el.style.top) / 100 * L.H - L.y) < L.out + reach;
   if (!over){ el.classList.remove('warped'); lens?.remove(); return; }
+  const art = el.querySelector(':scope > :not(.peeloff)'), kind = `${art.className}|${art.textContent}|${art.querySelector('image')?.getAttribute('href')?.slice(-40) || ''}`;
+  if (lens && lens.dataset.kind !== kind){ lens.remove(); lens = null; }
   if (lens){
-    lens.querySelectorAll('.ghost').forEach(g => g.setAttribute('style', el.getAttribute('style')));
-    lens.querySelector('.light').style.clipPath = stickerOutline(el, L);
+    const style = el.getAttribute('style'), outline = stickerOutline(el, L), light = lens.querySelector('.light');
+    lens.querySelectorAll('.ghost').forEach(g => { if (g.getAttribute('style') !== style) g.setAttribute('style', style); });
+    if (light.style.clipPath !== outline) light.style.clipPath = outline;
+    if (!lens.classList.contains('pending')) el.classList.add('warped');
     return;
   }
   lens = document.createElement('div'); lens.className = 'lens'; lens.setAttribute('aria-hidden', 'true'); lens.inert = true;
@@ -3913,7 +3972,7 @@ function warpSticker(el, L){
   light.className = 'light'; light.style.backgroundImage = badgeLight(L); light.style.clipPath = stickerOutline(el, L);
   Object.assign(gleam.style, {left: px(L.x - L.dome), top: px(L.y - L.dome), width: px(2 * L.dome), height: px(2 * L.dome)});
   light.append(gleam); lens.append(light);
-  lens.classList.add('pending'); el.classList.remove('warped'); el.after(lens);
+  lens.classList.add('pending'); lens.dataset.kind = kind; el.classList.remove('warped'); el.after(lens);
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
     if (!lens.isConnected) return;
     lens.classList.remove('pending'); el.classList.add('warped');
